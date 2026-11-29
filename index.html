@@ -422,6 +422,26 @@ details.rt[open]>summary{border-bottom:1px solid var(--line);border-radius:12px 
 .enw button.enshow{border:1px dashed var(--line);background:none;border-radius:7px;padding:2px 9px;font-size:12.5px;color:var(--muted);justify-self:start}
 .enw button.enshow:hover{background:var(--surface2)}
 .enpager{display:flex;gap:10px;align-items:center;justify-content:center;margin:14px 0 4px}
+/* מפת 3,000 ובינגו לשיעור, מעל הרשימה */
+.entop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin:12px 0 4px;align-items:start}
+.entop h3{margin:0 0 6px;font-size:15px}
+.entop .note{margin:8px 0 0}
+.enbig{margin:0 0 8px;font-size:17px;font-weight:700}
+.enbar{height:10px;background:var(--surface2);border-radius:999px;overflow:hidden}
+.enbar i{display:block;height:100%;background:var(--good);border-radius:999px}
+.enbands{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;margin:12px 0 0;font-size:13px;color:var(--ink2)}
+.enbands .enbar{height:7px}
+.enbands .enbar i{background:var(--accent)}
+.entop details>summary{cursor:pointer;font-size:13.5px;color:var(--ink2);margin-top:10px}
+.ennew{margin:6px 0 0;font-size:13.5px;color:var(--ink2);direction:ltr;text-align:right;overflow-wrap:anywhere}
+.engrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 2px}
+.enbc{position:relative;border:1px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center;display:grid;gap:2px;align-content:center;min-width:0}
+.enbc .enword{font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.enbc .enbh{font-size:12.5px;color:var(--ink2);overflow-wrap:anywhere}
+.enbc.hit{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.enbc.miss{opacity:.55}
+.enbc .enbm{position:absolute;top:2px;inset-inline-end:6px;color:var(--good);font-weight:700;font-size:12px}
+.enused{color:var(--good);font-size:12px;font-weight:600;margin-inline-start:auto;white-space:nowrap}
 .enpager .tagx{margin:0;font-size:13px}
 h3.enmore{margin:24px 0 8px;font-size:15px}
 .st{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;white-space:nowrap;color:var(--ink2)}
@@ -814,7 +834,7 @@ function loadScript(src, integrity) {
 }
 
 /* ===== מצב ===== */
-const state = { clients: [], oldClients: [], oldOpen: false, metrics: [], tasks: [], comments: [], openThread: null, notes: [], sync: [], status: [], settings: {}, email: "", times: [], focus: false, timerBusy: false, archOpen: false, archSeen: null, archBusy: false, fin: null, finBusy: false, finErr: false, paid: {}, xkind: {}, xnovat: {}, dallas: null, dallasBusy: false, dallasErr: false, research: null, researchBusy: false, researchErr: false, resOpen: new Set(), en: { q: "", band: 0, hide: false, page: 0, order: null }, textDraft: {}, xOpen: new Set(), setOpen: new Set(), campaigns: [], cgoals: [], crm: [], recent: [], webinars: [], webRows: {}, webOld: false, xAllOpen: false, brand: null, finMonth: "", from: "", to: "", preset: "month", first: today(), showDone: false };
+const state = { clients: [], oldClients: [], oldOpen: false, metrics: [], tasks: [], comments: [], openThread: null, notes: [], sync: [], status: [], settings: {}, email: "", times: [], focus: false, timerBusy: false, archOpen: false, archSeen: null, archBusy: false, fin: null, finBusy: false, finErr: false, paid: {}, xkind: {}, xnovat: {}, dallas: null, dallasBusy: false, dallasErr: false, research: null, researchBusy: false, researchErr: false, resOpen: new Set(), en: { q: "", band: 0, use: 0, hide: false, page: 0, order: null }, textDraft: {}, xOpen: new Set(), setOpen: new Set(), campaigns: [], cgoals: [], crm: [], recent: [], webinars: [], webRows: {}, webOld: false, xAllOpen: false, brand: null, finMonth: "", from: "", to: "", preset: "month", first: today(), showDone: false };
 
 /* ===== הגדרות לפי לקוח (26.11.2026) =====
    מה שמיוחד ללקוח מסוים לא כתוב בדף, כי הדף ציבורי. הוא נשמר ב-app_settings, במפתח client_config, ונטען בכניסה:
@@ -3355,40 +3375,68 @@ const EN_BANDS = [[0, "הכול"], [1, "1–1,000"], [2, "1,001–2,000"], [3, "
 const EN_PAGE = 60;
 function wordsPanel(area) {
   const W = area.words.filter(w => Array.isArray(w) && w[0]), st = state.en;
+  // ״מפת 3,000״ ו״בינגו לשיעור״ (29.11.2026): area.usage מגיע מ-build_english_usage.py, לפי תמלולי שיעורי האנגלית. בלי usage הרשימה מוצגת כרגיל.
+  // usage: { lessons, from, to, used: { מילה: [כמה פעמים, בכמה שיעורים] }, last: { date, new: [] }, bingo: { current: { created, words }, past: [{ lesson, words, hit, bingo }] } }
+  const U = area.usage && area.usage.used && typeof area.usage.used === "object" ? area.usage : null;
+  const said = w => (U && Array.isArray(U.used[w[0]]) ? U.used[w[0]] : [0, 0]);
+  const usedTag = w => { const [n, l] = said(w); return n ? h("span", { class: "enused", title: "נאמרה " + count(n) + " פעמים, ב‑" + count(l) + " שיעורים" }, "נאמרה ", num(count(n) + "×")) : null; };
+  const usageTop = () => {
+    const bar = (a, b) => h("div", { class: "enbar", role: "img", "aria-label": Math.round(100 * a / Math.max(b, 1)) + "%" }, h("i", { style: "width:" + (100 * a / Math.max(b, 1)).toFixed(1) + "%" }));
+    const n = W.filter(w => said(w)[0]).length, fresh = (U.last && Array.isArray(U.last.new) ? U.last.new : []);
+    const map = h("div", { class: "card" }, h("h3", {}, "מפת 3,000"),
+      h("p", { class: "enbig" }, num(count(n)), " מתוך ", num(count(W.length)), " מילים כבר בשימוש"), bar(n, W.length),
+      h("div", { class: "enbands" }, EN_BANDS.filter(x => x[0]).map(([b, l]) => { const all = W.filter(w => w[4] === b), u = all.filter(w => said(w)[0]).length; return [h("span", {}, num(l)), bar(u, all.length), h("span", {}, num(count(u)))]; })),
+      h("p", { class: "note" }, "לפי מה שנאמר ב‑", num(count(U.lessons || 0)), " שיעורי האנגלית", U.from && U.to ? [", ", num(heDate(U.from)), " עד ", num(heDate(U.to))] : null, ". נספר רק הצד של התלמיד."),
+      fresh.length ? h("details", {}, h("summary", {}, "בשיעור האחרון", U.last.date ? [" (", num(heDate(U.last.date)), ")"] : null, " נוספו ", num(count(fresh.length)), " מילים חדשות"), h("p", { class: "ennew", lang: "en" }, fresh.join(", "))) : null);
+    const B = U.bingo && U.bingo.current && Array.isArray(U.bingo.current.words) ? U.bingo : null;
+    const byName = Object.fromEntries(W.map(w => [w[0], w]));
+    const cell = (w, hit, closed) => h("div", { class: "enbc" + (hit ? " hit" : closed ? " miss" : "") }, h("span", { class: "enword", lang: "en", dir: "ltr" }, w),
+      byName[w] ? h("span", { class: "enbh" }, byName[w][2]) : null, hit ? h("span", { class: "enbm", title: "נאמרה בשיעור" }, "✓") : null);
+    const bingo = B ? h("div", { class: "card" }, h("h3", {}, "בינגו לשיעור הבא"),
+      h("p", { class: "note" }, "תשע מילים שעוד לא נאמרו באף שיעור. המטרה: להשתמש בהן בשיעור הבא. כשהתמלול מגיע, הלוח מסתמן לבד ונפתח לוח חדש. שלוש בשורה, בטור או באלכסון הן בינגו."),
+      h("div", { class: "engrid" }, B.current.words.map(w => cell(w, false, false))),
+      (Array.isArray(B.past) ? B.past : []).map(p => h("details", {}, h("summary", {}, "שיעור ", num(heDate(p.lesson)), " · ", num(count(p.hit.length)), " מתוך ", num(count(p.words.length)), p.bingo ? " · בינגו" : ""),
+        h("div", { class: "engrid" }, p.words.map(w => cell(w, p.hit.includes(w), true)))))) : null;
+    return h("div", { class: "entop" }, map, bingo);
+  };
   const pos = p => String(p || "").split("/").map(x => EN_POS[x] || x).join(" / ");
   const box = h("div", { class: "enlist" }), info = h("p", { class: "eninfo", "aria-live": "polite" }), pager = h("div", { class: "enpager" });
   const card = w => {
     const he = h("div", { class: "enhe" }, w[2] || "");
     const show = st.hide ? h("button", { type: "button", class: "enshow", onclick: () => show.replaceWith(he) }, "להציג תרגום") : null;
-    return h("div", { class: "enw" }, h("div", { class: "enh" }, h("span", { class: "enword", lang: "en", dir: "ltr" }, w[0]), h("span", { class: "tagx" }, pos(w[1]))),
+    return h("div", { class: "enw" }, h("div", { class: "enh" }, h("span", { class: "enword", lang: "en", dir: "ltr" }, w[0]), h("span", { class: "tagx" }, pos(w[1])), usedTag(w)),
       show || he, w[3] ? h("div", { class: "enex", lang: "en" }, w[3]) : null);
   };
   const draw = () => {
     const q = st.q.trim().toLowerCase();
     let rows = st.order && st.order.length === W.length ? st.order.map(i => W[i]) : W;
     if (st.band) rows = rows.filter(w => w[4] === st.band);
+    if (U && st.use) rows = rows.filter(w => (said(w)[0] > 0) === (st.use === 1));
     if (q) { rows = rows.filter(w => String(w[0]).toLowerCase().includes(q) || String(w[2] || "").includes(q));
       const pre = w => String(w[0]).toLowerCase().startsWith(q) ? 0 : 1; rows = rows.map((w, i) => [w, i]).sort((a, b) => pre(a[0]) - pre(b[0]) || a[1] - b[1]).map(x => x[0]); }  // מילה שמתחילה במה שהוקלד מופיעה ראשונה
     const pages = Math.max(1, Math.ceil(rows.length / EN_PAGE)); st.page = Math.max(0, Math.min(st.page, pages - 1));
     const from = st.page * EN_PAGE, part = rows.slice(from, from + EN_PAGE);
     box.replaceChildren(...part.map(card));
     info.replaceChildren(...(rows.length ? ["מילים ", num(count(from + 1) + "–" + count(from + part.length)), " מתוך ", num(count(rows.length))] : ["אין מילה שמתאימה לחיפוש."]));
-    const go = d => { st.page += d; draw(); panel.scrollIntoView({ block: "start" }); };
+    const go = d => { st.page += d; draw(); panel.scrollIntoView({ block: "start" }); };  // panel מתחיל בשורת החיפוש, מתחת למפה ולבינגו
     pager.replaceChildren(...(pages > 1 ? [
       h("button", { class: "btn small", type: "button", disabled: st.page === 0, onclick: () => go(-1) }, "הקודם"),
       h("span", { class: "tagx" }, "עמוד ", num(count(st.page + 1)), " מתוך ", num(count(pages))),
       h("button", { class: "btn small", type: "button", disabled: st.page >= pages - 1, onclick: () => go(1) }, "הבא")] : []));
     for (const [b, el] of bandBtns) { el.classList.toggle("on", st.band === b); el.setAttribute("aria-pressed", String(st.band === b)); }
+    for (const [b, el] of useBtns) { el.classList.toggle("on", st.use === b); el.setAttribute("aria-pressed", String(st.use === b)); }
     hideBtn.classList.toggle("on", st.hide); hideBtn.setAttribute("aria-pressed", String(st.hide)); hideBtn.textContent = st.hide ? "התרגום מוסתר" : "להסתיר תרגום";
   };
   const search = h("input", { type: "search", placeholder: "חיפוש מילה, באנגלית או בעברית", "aria-label": "חיפוש מילה", value: st.q, oninput: () => { st.q = search.value; st.page = 0; draw(); } });
   const bandBtns = EN_BANDS.map(([b, l]) => [b, h("button", { type: "button", onclick: () => { st.band = b; st.page = 0; draw(); } }, b ? num(l) : l)]);
+  const useBtns = [[0, "הכול"], [1, "בשימוש"], [2, "עוד לא"]].map(([b, l]) => [b, h("button", { type: "button", onclick: () => { st.use = b; st.page = 0; draw(); } }, l)]);
   const hideBtn = h("button", { class: "btn small", type: "button", onclick: () => { st.hide = !st.hide; draw(); } });
   const mix = () => { const o = W.map((_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } st.order = o; st.page = 0; draw(); };
   const panel = h("div", { class: "enpanel" },
     h("div", { class: "enctl" }, search, h("div", { class: "enband" }, h("span", { class: "tagx" }, "דירוג שכיחות:"), h("div", { class: "seg", role: "group", "aria-label": "דירוג שכיחות" }, bandBtns.map(x => x[1]))),
+      U ? h("div", { class: "enband" }, h("span", { class: "tagx" }, "בשיעורים:"), h("div", { class: "seg", role: "group", "aria-label": "מה כבר נאמר בשיעורים" }, useBtns.map(x => x[1]))) : null,
       hideBtn, h("button", { class: "btn small", type: "button", onclick: mix }, "ערבוב מחדש")), info, box, pager);
-  draw(); return panel;
+  draw(); return U ? h("div", {}, usageTop(), panel) : panel;
 }
 function screenResearch(tab) {
   const R = state.research, head = h("h2", {}, "מחקר");
