@@ -375,6 +375,24 @@ table.rec td:first-child{min-width:260px}
 table.rec td:first-child>a:first-child{color:var(--ink);font-weight:600;text-decoration:none}
 table.rec td:first-child>a:first-child:hover{text-decoration:underline}
 .recnote{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.5}
+/* דאלאס: מעקב רעיונות לקריאייטיב. שורה לכל רעיון, סטטוס בבורר */
+table.ideas td.nm{min-width:240px;white-space:normal}
+table.ideas td.nm .n{color:var(--muted);font-weight:400;margin-inline-end:4px}
+@media (max-width:600px){
+  table.ideas,table.ideas tbody{display:block;width:100%}
+  table.ideas thead{display:none}
+  table.ideas tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  table.ideas td{display:block;border:0;padding:0}
+  table.ideas td.nm{flex:1 1 100%;min-width:0}
+  table.ideas td.acts{text-align:start}
+}
+table.ideas td.nm b{font-weight:600}
+table.ideas select{background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:5px 8px;color:var(--ink);font-size:13px}
+table.ideas select.wait{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:600}
+table.ideas tr.gone td.nm{opacity:.55}
+.ideaq{font-size:12px;margin-top:4px;line-height:1.5;color:var(--ink2)}
+.ideaq b{color:var(--accent);font-weight:600}
+.ideasum{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
 /* מחקר: נושאים להעמקה לפי תחום. כל נושא נפתח בלחיצה. התוכן מגיע מהנתונים, לא מהדף */
 .rintro{color:var(--ink2);margin:0 0 6px;max-width:780px}
 .rlegend{display:flex;gap:6px 14px;flex-wrap:wrap;margin:0 0 14px;color:var(--muted);font-size:12.5px;align-items:center}
@@ -3319,6 +3337,50 @@ function dallasRecCard() {
       : h("div", { class: "empty" }, R.err ? "ההמלצות לא נטענו. רענן את הדף." : rows.length ? "אין המלצות בסטטוס הזה." : "ההמלצות מנויישן עוד לא הועלו לדשבורד."),
     h("p", { class: "note" }, "מקור האמת הוא ״תוכן לקהילה״ בנויישן, וכאן רק עותק. הטקסט המלא של כל פוסט נפתח בלחיצה על הכותרת. ״מתי״ = תאריך הפרסום המתוכנן. שינוי סטטוס עושים בנויישן, והוא יופיע כאן אחרי המשיכה הבאה."));
 }
+// ״רעיונות לקריאייטיב״ (גיא, 30.11.2026): מעקב אחרי רעיונות מודעות מתוך מצגת לצוות הקריאייטיב. שורה לכל רעיון, וסטטוס שגיא משנה בבורר.
+// הכול ב-app_settings במפתח dallas_ideas, בלי טבלה חדשה, והתוכן לא כתוב בדף (הדף ציבורי). המקור המקומי: dallas-ideas.json.
+// המבנה: { decks: [{ id, title, sub, url, ideas: [{ n, name, line, q, status, note }] }] }. q = שאלה שעוד פתוחה לפני שהרעיון עולה.
+const IDEA_ST = ["לבחירה", "נבחר", "בעיצוב", "באוויר", "נזנח"];
+function dallasIdeasCard() {
+  const V = state.settings.dallas_ideas, decks = (V && Array.isArray(V.decks)) ? V.decks : [];
+  const save = async (deckId, n, patch) => {
+    try {
+      const cur = (await api.settings()).dallas_ideas || V;  // קוראים מחדש, כדי לא לדרוס שינוי מחלון אחר
+      const next = { ...cur, decks: cur.decks.map(d => d.id !== deckId ? d : { ...d, ideas: d.ideas.map(i => i.n === n ? { ...i, ...patch } : i) }) };
+      await api.setSetting("dallas_ideas", next); state.settings.dallas_ideas = next;
+    } catch (e) { console.error(e); toast("השינוי לא נשמר. נסה שוב."); }
+    render();
+  };
+  const editNote = (d, i) => {
+    const v = prompt("הערה לרעיון ״" + i.name + "״ (ריק = מחיקה)", i.note || ""); if (v == null) return;
+    save(d.id, i.n, { note: v.trim() || null });
+  };
+  const deck = d => {
+    const ideas = d.ideas || [], cnt = s => ideas.filter(i => (i.status || IDEA_ST[0]) === s).length;
+    return h("div", { style: "min-width:0" },
+      h("div", { class: "card-head", style: "margin-top:4px" }, h("h4", { style: "margin:0" }, d.title),
+        h("span", { class: "note", style: "margin:0" }, d.sub ? [d.sub, " · "] : null,
+          cleanUrl(d.url) ? h("a", { href: cleanUrl(d.url), target: "_blank", rel: "noopener" }, "פתיחת המצגת") : null)),
+      h("div", { class: "ideasum" }, IDEA_ST.filter(cnt).map(s => h("span", { class: "st" + (s === "נבחר" || s === "בעיצוב" ? " wait" : s === "נזנח" ? " done" : "") }, s, " ", num(cnt(s))))),
+      h("div", { style: "overflow-x:auto" }, h("table", { class: "data ptab ideas" },
+        h("thead", {}, h("tr", {}, h("th", {}, "הרעיון"), h("th", {}, "סטטוס"), h("th", {}, ""))),
+        h("tbody", {}, ideas.map(i => {
+          const st = i.status || IDEA_ST[0];
+          return h("tr", { class: st === "נזנח" ? "gone" : null },
+            h("td", { class: "nm" }, h("b", {}, h("span", { class: "n" }, num(i.n), "."), i.name), i.line ? h("div", { class: "recnote" }, i.line) : null,
+              i.q ? h("div", { class: "ideaq" }, h("b", {}, "לפני שעולה: "), i.q) : null,
+              i.note ? h("div", { class: "ideaq" }, h("b", {}, "הערה: "), i.note) : null),
+            h("td", {}, h("select", { class: st === "נבחר" || st === "בעיצוב" ? "wait" : null, "aria-label": "סטטוס: " + i.name, onchange: ev => save(d.id, i.n, { status: ev.target.value }) },
+              IDEA_ST.map(s => h("option", { value: s, selected: s === st }, s)))),
+            h("td", { class: "acts" }, h("button", { class: "btn small", type: "button", onclick: () => editNote(d, i) }, i.note ? "עריכת הערה" : "הערה")));
+        })))));
+  };
+  return h("section", { class: "card" },
+    h("div", { class: "card-head" }, h("h3", {}, "רעיונות לקריאייטיב"),
+      h("span", { class: "note", style: "margin:0" }, num(decks.length), decks.length === 1 ? " מצגת" : " מצגות")),
+    decks.length ? h("div", { class: "stack", style: "min-width:0" }, decks.map(deck)) : h("div", { class: "empty" }, "עוד אין כאן מצגת רעיונות."),
+    h("p", { class: "note" }, "שורה לכל רעיון מהמצגת. משנים סטטוס בבורר, והשינוי נשמר מיד: לבחירה ← נבחר ← בעיצוב ← באוויר, או נזנח. ״לפני שעולה״ = מה שצריך לבדוק לפני שהרעיון יוצא לאוויר."));
+}
 function screenDallas() {
   const P = state.dallas, head = h("h2", {}, "דאלאס");
   if (!P) return h("div", {}, head, h("div", { class: "empty" }, state.dallasErr ? "הטבלה לא נטענה. רענן את הדף, ואם זה חוזר, הטבלה עוד לא הוקמה." : "טוען…"));
@@ -3344,6 +3406,7 @@ function screenDallas() {
     render();
   };
   return h("div", {}, head, h("div", { class: "stack" },
+    dallasIdeasCard(),
     dallasRecCard(),
     h("section", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "קהילה"),
         h("span", { class: "note", style: "margin:0" }, num(P.length), " פוסטים · פורסמו לפחות בפלטפורמה אחת: ", num(P.filter(p => p.platforms.length).length))),
@@ -3705,6 +3768,7 @@ window.addEventListener("hashchange", () => { if (state.clients.length && $app.q
       try { await loadScript("mock-manage.js"); } catch (e) {} try { await loadScript("mock-dallas.js"); } catch (e) {} try { await loadScript("mock-dallas-content.js"); } catch (e) {} try { await loadScript("mock-research.js"); } catch (e) {} try { await loadScript("mock-crm.js"); } catch (e) {} try { await loadScript("mock-campaigns.js"); } catch (e) {}
       try { await loadScript("mock-webinars.js"); for (const c of window.JD_MOCK.clients) c.webinars = flag("webinars").includes(c.id); } catch (e) {}
       try { await loadScript("mock-sites.js"); window.JD_MOCK.settings = { ...(window.JD_MOCK.settings || {}), ...window.JD_MOCK_SITES }; } catch (e) {}
+      try { await loadScript("mock-dallas-ideas.js"); window.JD_MOCK.settings = { ...(window.JD_MOCK.settings || {}), dallas_ideas: window.JD_MOCK_DALLAS_IDEAS }; } catch (e) {}
       try { await loadScript("mock-ga.js"); for (const c of window.JD_MOCK.clients) c.ga = flag("ga").includes(c.id); } catch (e) {}
       window.JD_MOCK.crm = window.JD_MOCK_CRM || []; window.JD_MOCK.campaigns = window.JD_MOCK_CAMPAIGNS || []; api = mockApi(); }
     else if (CONFIG.url && CONFIG.key) {
