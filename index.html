@@ -439,6 +439,12 @@ details.rt[open]>summary{border-bottom:1px solid var(--line);border-radius:12px 
 .enw .enex{color:var(--ink2);font-size:13.5px;direction:ltr;text-align:right;overflow-wrap:anywhere}
 .enw button.enshow{border:1px dashed var(--line);background:none;border-radius:7px;padding:2px 9px;font-size:12.5px;color:var(--muted);justify-self:start}
 .enw button.enshow:hover{background:var(--surface2)}
+.enw.learn{border-color:var(--s2);background:color-mix(in srgb,var(--s2) 7%,var(--surface))}
+.enw.known{opacity:.62}
+.enacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.enacts button{border:1px solid var(--line);background:none;border-radius:7px;padding:3px 9px;font-size:12.5px;color:var(--ink2);cursor:pointer}
+.enacts button:hover{background:var(--surface2)}
+.enacts button.on{border-color:var(--s2);color:var(--s2);font-weight:700}
 .enpager{display:flex;gap:10px;align-items:center;justify-content:center;margin:14px 0 4px}
 /* מפת 3,000 ובינגו לשיעור, מעל הרשימה */
 .entop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;margin:12px 0 4px;align-items:start}
@@ -852,7 +858,7 @@ function loadScript(src, integrity) {
 }
 
 /* ===== מצב ===== */
-const state = { clients: [], oldClients: [], oldOpen: false, metrics: [], tasks: [], comments: [], openThread: null, notes: [], sync: [], status: [], settings: {}, email: "", times: [], focus: false, timerBusy: false, archOpen: false, archSeen: null, archBusy: false, fin: null, finBusy: false, finErr: false, paid: {}, xkind: {}, xnovat: {}, dallas: null, dallasBusy: false, dallasErr: false, research: null, researchBusy: false, researchErr: false, resOpen: new Set(), en: { q: "", band: 0, use: 0, hide: false, page: 0, order: null }, textDraft: {}, xOpen: new Set(), setOpen: new Set(), campaigns: [], cgoals: [], crm: [], recent: [], webinars: [], webRows: {}, webOld: false, xAllOpen: false, brand: null, finMonth: "", from: "", to: "", preset: "month", first: today(), showDone: false };
+const state = { clients: [], oldClients: [], oldOpen: false, metrics: [], tasks: [], comments: [], openThread: null, notes: [], sync: [], status: [], settings: {}, email: "", times: [], focus: false, timerBusy: false, archOpen: false, archSeen: null, archBusy: false, fin: null, finBusy: false, finErr: false, paid: {}, xkind: {}, xnovat: {}, dallas: null, dallasBusy: false, dallasErr: false, research: null, researchBusy: false, researchErr: false, resOpen: new Set(), en: { q: "", band: 0, use: 0, mark: 0, hide: false, page: 0, order: null }, enMarks: null, textDraft: {}, xOpen: new Set(), setOpen: new Set(), campaigns: [], cgoals: [], crm: [], recent: [], webinars: [], webRows: {}, webOld: false, xAllOpen: false, brand: null, finMonth: "", from: "", to: "", preset: "month", first: today(), showDone: false };
 
 /* ===== הגדרות לפי לקוח (26.11.2026) =====
    מה שמיוחד ללקוח מסוים לא כתוב בדף, כי הדף ציבורי. הוא נשמר ב-app_settings, במפתח client_config, ונטען בכניסה:
@@ -3436,8 +3442,31 @@ async function loadResearch() {
 const EN_POS = { n: "שם עצם", v: "פועל", adj: "שם תואר", adv: "תואר הפועל", pron: "כינוי", prep: "מילת יחס", conj: "מילת חיבור", det: "מיידע", num: "מספר", int: "קריאה", aux: "פועל עזר" };
 const EN_BANDS = [[0, "הכול"], [1, "1–1,000"], [2, "1,001–2,000"], [3, "2,001–3,000"]];
 const EN_PAGE = 60;
+// ״מכיר טוב / לחזור״ (גיא, 30.11.2026): סימון אישי לכל מילה, נשמר ב-app_settings במפתח en_marks: { known: [מילים], learn: [מילים] }.
+// known = מילה שגיא מכיר טוב: לא מוצגת ברשימה, חוץ מבסינון ״מוכרות״ ובחיפוש. learn = מילה שהוא לא מכיר מספיק: מסומנת בכוכב ובצבע.
+// מילה היא לכל היותר באחד מהשניים. הלחיצות נאספות ונשמרות אחרי חצי שנייה; לפני השמירה קוראים מחדש מהשרת ומחילים רק את הלחיצות, כדי לא לדרוס חלון אחר.
+let enPend = [], enTimer = null;
+function enMarksInit() {
+  if (state.enMarks) return state.enMarks;
+  const V = state.settings.en_marks || {};
+  return (state.enMarks = { known: new Set(Array.isArray(V.known) ? V.known : []), learn: new Set(Array.isArray(V.learn) ? V.learn : []) });
+}
+function enMark(word, v) {  // v = "known" / "learn" / null
+  const M = enMarksInit(); M.known.delete(word); M.learn.delete(word); if (v) M[v].add(word);
+  enPend.push([word, v]); clearTimeout(enTimer); enTimer = setTimeout(enFlush, 500);
+}
+async function enFlush() {
+  clearTimeout(enTimer); const ops = enPend; enPend = []; if (!ops.length) return;
+  try {
+    const cur = (await api.settings()).en_marks || {}, k = new Set(cur.known || []), l = new Set(cur.learn || []);
+    for (const [w, v] of ops) { k.delete(w); l.delete(w); if (v === "known") k.add(w); else if (v === "learn") l.add(w); }
+    const next = { known: [...k], learn: [...l] };
+    await api.setSetting("en_marks", next); state.settings.en_marks = next;
+  } catch (e) { console.error(e); enPend = ops.concat(enPend); toast("הסימון לא נשמר. הוא יישמר שוב בלחיצה הבאה."); }
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) enFlush(); });
 function wordsPanel(area) {
-  const W = area.words.filter(w => Array.isArray(w) && w[0]), st = state.en;
+  const W = area.words.filter(w => Array.isArray(w) && w[0]), st = state.en, M = enMarksInit();
   // ״מפת 3,000״ ו״בינגו לשיעור״ (29.11.2026): area.usage מגיע מ-build_english_usage.py, לפי תמלולי שיעורי האנגלית. בלי usage הרשימה מוצגת כרגיל.
   // usage: { lessons, from, to, used: { מילה: [כמה פעמים, בכמה שיעורים] }, last: { date, new: [] }, bingo: { current: { created, words }, past: [{ lesson, words, hit, bingo }] } }
   const U = area.usage && area.usage.used && typeof area.usage.used === "object" ? area.usage : null;
@@ -3467,20 +3496,36 @@ function wordsPanel(area) {
   const card = w => {
     const he = h("div", { class: "enhe" }, w[2] || "");
     const show = st.hide ? h("button", { type: "button", class: "enshow", onclick: () => show.replaceWith(he) }, "להציג תרגום") : null;
-    return h("div", { class: "enw" }, h("div", { class: "enh" }, h("span", { class: "enword", lang: "en", dir: "ltr" }, w[0]), h("span", { class: "tagx" }, pos(w[1])), usedTag(w)),
-      show || he, w[3] ? h("div", { class: "enex", lang: "en" }, w[3]) : null);
+    const k = M.known.has(w[0]), l = M.learn.has(w[0]), was = k ? "known" : l ? "learn" : null;
+    const acts = h("div", { class: "enacts" },
+      k ? null : h("button", { type: "button", class: l ? "on" : null, "aria-pressed": String(l), "aria-label": (l ? "להוריד את הסימון ״לחזור״ מ‑" : "לסמן ״לחזור״: ") + w[0],
+        onclick: () => { enMark(w[0], l ? null : "learn"); draw(); } }, l ? "★ לחזור" : "☆ לחזור"),
+      h("button", { type: "button", "aria-label": (k ? "להחזיר לרשימה: " : "מכיר טוב, להסתיר: ") + w[0], onclick: () => {
+        enMark(w[0], k ? null : "known"); draw();
+        if (!k) toast("״" + w[0] + "״ הוסתרה. אפשר למצוא אותה ב״מוכרות״.", { label: "ביטול", fn: () => { enMark(w[0], was); draw(); } });
+      } }, k ? "להחזיר לרשימה" : "מכיר טוב, להסתיר"));
+    return h("div", { class: "enw" + (l ? " learn" : "") + (k ? " known" : "") }, h("div", { class: "enh" }, h("span", { class: "enword", lang: "en", dir: "ltr" }, w[0]), h("span", { class: "tagx" }, pos(w[1])), usedTag(w)),
+      show || he, w[3] ? h("div", { class: "enex", lang: "en" }, w[3]) : null, acts);
   };
   const draw = () => {
     const q = st.q.trim().toLowerCase();
     let rows = st.order && st.order.length === W.length ? st.order.map(i => W[i]) : W;
     if (st.band) rows = rows.filter(w => w[4] === st.band);
     if (U && st.use) rows = rows.filter(w => (said(w)[0] > 0) === (st.use === 1));
+    const hidden = st.mark === 0 && !q ? rows.filter(w => M.known.has(w[0])).length : 0;  // בחיפוש מוצגות גם המוכרות, כדי שאפשר יהיה למצוא אותן
+    if (st.mark === 1) rows = rows.filter(w => M.learn.has(w[0]));
+    else if (st.mark === 2) rows = rows.filter(w => M.known.has(w[0]));
+    else if (!q) rows = rows.filter(w => !M.known.has(w[0]));
     if (q) { rows = rows.filter(w => String(w[0]).toLowerCase().includes(q) || String(w[2] || "").includes(q));
       const pre = w => String(w[0]).toLowerCase().startsWith(q) ? 0 : 1; rows = rows.map((w, i) => [w, i]).sort((a, b) => pre(a[0]) - pre(b[0]) || a[1] - b[1]).map(x => x[0]); }  // מילה שמתחילה במה שהוקלד מופיעה ראשונה
     const pages = Math.max(1, Math.ceil(rows.length / EN_PAGE)); st.page = Math.max(0, Math.min(st.page, pages - 1));
     const from = st.page * EN_PAGE, part = rows.slice(from, from + EN_PAGE);
     box.replaceChildren(...part.map(card));
-    info.replaceChildren(...(rows.length ? ["מילים ", num(count(from + 1) + "–" + count(from + part.length)), " מתוך ", num(count(rows.length))] : ["אין מילה שמתאימה לחיפוש."]));
+    const none = st.mark === 1 ? "עוד אין מילים מסומנות ״לחזור״. מסמנים ☆ בכרטיס של מילה." : st.mark === 2 ? "עוד אין מילים מוכרות. ״מכיר טוב, להסתיר״ בכרטיס מעביר מילה לכאן." : "אין מילה שמתאימה לחיפוש.";
+    info.replaceChildren(...(rows.length ? ["מילים ", num(count(from + 1) + "–" + count(from + part.length)), " מתוך ", num(count(rows.length))] : [none]),
+      ...(hidden ? [" · ", num(count(hidden)), hidden === 1 ? " מוכרת מוסתרת" : " מוכרות מוסתרות"] : []));
+    for (const [b, el] of markBtns) { el.classList.toggle("on", st.mark === b); el.setAttribute("aria-pressed", String(st.mark === b));
+      el.replaceChildren(b === 1 ? "★ לחזור " : b === 2 ? "מוכרות " : "בלי המוכרות", b ? num(count(b === 1 ? M.learn.size : M.known.size)) : ""); }
     const go = d => { st.page += d; draw(); panel.scrollIntoView({ block: "start" }); };  // panel מתחיל בשורת החיפוש, מתחת למפה ולבינגו
     pager.replaceChildren(...(pages > 1 ? [
       h("button", { class: "btn small", type: "button", disabled: st.page === 0, onclick: () => go(-1) }, "הקודם"),
@@ -3493,11 +3538,13 @@ function wordsPanel(area) {
   const search = h("input", { type: "search", placeholder: "חיפוש מילה, באנגלית או בעברית", "aria-label": "חיפוש מילה", value: st.q, oninput: () => { st.q = search.value; st.page = 0; draw(); } });
   const bandBtns = EN_BANDS.map(([b, l]) => [b, h("button", { type: "button", onclick: () => { st.band = b; st.page = 0; draw(); } }, b ? num(l) : l)]);
   const useBtns = [[0, "הכול"], [1, "בשימוש"], [2, "עוד לא"]].map(([b, l]) => [b, h("button", { type: "button", onclick: () => { st.use = b; st.page = 0; draw(); } }, l)]);
+  const markBtns = [0, 1, 2].map(b => [b, h("button", { type: "button", onclick: () => { st.mark = b; st.page = 0; draw(); } })]);
   const hideBtn = h("button", { class: "btn small", type: "button", onclick: () => { st.hide = !st.hide; draw(); } });
   const mix = () => { const o = W.map((_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } st.order = o; st.page = 0; draw(); };
   const panel = h("div", { class: "enpanel" },
     h("div", { class: "enctl" }, search, h("div", { class: "enband" }, h("span", { class: "tagx" }, "דירוג שכיחות:"), h("div", { class: "seg", role: "group", "aria-label": "דירוג שכיחות" }, bandBtns.map(x => x[1]))),
       U ? h("div", { class: "enband" }, h("span", { class: "tagx" }, "בשיעורים:"), h("div", { class: "seg", role: "group", "aria-label": "מה כבר נאמר בשיעורים" }, useBtns.map(x => x[1]))) : null,
+      h("div", { class: "enband" }, h("span", { class: "tagx" }, "הסימון שלי:"), h("div", { class: "seg", role: "group", "aria-label": "הסימון שלי" }, markBtns.map(x => x[1]))),
       hideBtn, h("button", { class: "btn small", type: "button", onclick: mix }, "ערבוב מחדש")), info, box, pager);
   draw(); return U ? h("div", {}, usageTop(), panel) : panel;
 }
