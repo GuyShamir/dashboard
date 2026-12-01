@@ -340,6 +340,18 @@ table.mtab th.sel{color:var(--accent);font-weight:700}
 table.mtab td.hov{cursor:default;outline:0}
 table.mtab td.hov:hover,table.mtab td.hov:focus{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent);border-radius:6px}
 table.mtab td.neg{color:var(--danger)}
+/* ניהול › לקוחות: בכל תא שלוש שורות, קבלות / חשבונית / שולם */
+table.cst td{vertical-align:top}
+/* שורת החודשים קפואה בגלילה (גיא, 1.12.2026): הטבלה גוללת בתוך מסגרת בגובה המסך, והכותרת נצמדת לראש המסגרת */
+.cst-wrap{overflow:auto;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
+table.cst thead th{position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:inset 0 -1px 0 var(--line)}
+table.data.sticky.cst thead th:first-child{z-index:3}  /* חייב לגבור על z-index:1 של עמודת הלקוח הקפואה */
+table.cst td.c{min-width:118px}
+.cst .ln{display:block;white-space:nowrap;font-size:12.5px;line-height:1.55;text-align:right}
+.cst .ln.ok{color:var(--good)} .cst .ln.bad{color:var(--danger);font-weight:600} .cst .ln.wait{color:var(--ink2)} .cst .ln.na{color:var(--muted)}
+.cst button.ln{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline dotted}
+.cst .via{color:var(--muted);font-size:11.5px;font-weight:400;display:block}
+.cst .legend .ok{color:var(--good)} .cst .legend .bad{color:var(--danger)}
 .pop{position:fixed;z-index:30;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 8px 28px rgba(0,0,0,.28);font-size:12.5px;line-height:1.35;min-width:230px;max-width:min(380px,calc(100vw - 16px))}
 .pop b{display:block;margin-bottom:6px;font-size:13px}
 .pop table{width:100%;border-collapse:collapse}
@@ -2810,7 +2822,9 @@ function screenSettings() {
 const MANAGE_GROUPS = [
   ["compass", "מצפן", [["compass-marketing", "שיווק"], ["compass-sales", "מכירות"]]],
   ["sm", "שיווק / מכירות", [["marketing", "שיווק"], ["sales", "מכירות"]]],
-  ["fin", "פיננסי", [["cashflow", "תזרים"], ["billing", "גבייה"], ["expenses", "הוצאות"], ["private", "פרטי"], ["map", "מפה"]]]];
+  ["fin", "פיננסי", [["cashflow", "תזרים"], ["billing", "גבייה"], ["expenses", "הוצאות"], ["private", "פרטי"], ["map", "מפה"]]],
+  // ״לקוחות״ (גיא, 1.12.2026): טבלה של לקוח × חודש: נשלחו קבלות על הפרסום? נשלחה חשבונית? שולמה? הנתונים מ-fin_data, כמו ״פיננסי״.
+  ["cl", "לקוחות", [["clients", "לקוחות"]]]];
 const FIN_EMPTY = { cashflow: [], balances: [], expenses: [], receipts: [], income: [], loans: [], private: [], invoices: [], retainers: { rows: [], other: [], target: null }, meta: {} };
 const LATE_DAYS = 30;  // חשבונית שמחכה לתשלום יותר מ-30 יום מסומנת ״באיחור״
 const heMonth = m => MONTHS[+m.slice(5) - 1] + " " + m.slice(0, 4);
@@ -3066,6 +3080,66 @@ function screenBilling(F) {
           h("tr", {}, h("td", { title: "תקבולים מלקוחות, מדפי הבנק" }, "נכנס לבנק מלקוחות"), rm.map(x => cellMoney(v(bankIn(x)))), cellMoney(v(sum(rm, bankIn))))))),
       h("p", { class: "note" }, h("b", {}, "איך הטבלה נבנית: "), "כל קבלה וכל חשבונית מס קבלה בדוח החודשי של iCount, לפי התאריך שבו הקבלה הופקה. זה לא החודש שעליו הלקוח שילם, ולא בהכרח היום שבו הכסף נכנס לבנק. לכן לקוח שקיבל קבלה על שני חודשים יחד נראה כפול בחודש אחד וריק באחר. השורה ״נכנס לבנק מלקוחות״ היא מדפי הבנק, להשוואה: שם הכסף נכנס בקצב יציב יותר. נבדק: הסה״כ של כל חודש שווה לסך הקבלות בדוח iCount של אותו חודש."),
       h("p", { class: "note" }, "״חד‑פעמי״ = קיבל קבלה בחודש אחד בלבד (ולא בחודש האחרון), או שסומן כך בסיווג המקורי. ״לא פעיל״ = קיבל קבלות בכמה חודשים, אבל לא בשלושת החודשים האחרונים. שותף שמשלם על כמה לקוחות מופיע בשורה אחת, שכוללת את כולם.")) : null);
+}
+
+/* --- לקוחות (גיא, 1.12.2026): שורה לכל לקוח, עמודה לכל חודש. בכל תא: קבלות על הפרסום, חשבונית ממני, ושולם ---
+   קבלות: מ״מעקב קבלות חודשיות.xlsx״ (retainers.receipts_sent). חשבונית: מ״מעקב חשבוניות חודשיות.md״ (invoices, עם רשימת הלקוחות שבכל חשבונית).
+   שולם: אותו כלל של ״גבייה״ (הסימון בטבלה invoice_paid, או חשבונית מס קבלה). חשבונית משותפת (שותף, או כמה עסקים של אותו לקוח) מוצגת אצל כל לקוח שבה.
+   החודש = החודש שעליו הקבלות והחשבונית. החודש שעבר עוד ״בתהליך״, כי הקבלות והחשבוניות שלו יוצאות בתחילת החודש הזה. */
+function screenClientDocs(F) {
+  const R = F.retainers || {}, sent = R.receipts_sent || {}, inv = F.invoices || [];
+  const cur = today().slice(0, 7), prevM = (() => { const [y, m] = cur.split("-").map(Number); return m === 1 ? (y - 1) + "-12" : y + "-" + String(m - 1).padStart(2, "0"); })();
+  const known = [...(R.receipts_months || []), ...inv.filter(x => x.clients && x.clients.length).map(x => x.month)].sort();
+  const months = [];
+  if (known.length) for (let m = known[0]; m <= prevM; ) { months.push(m); const [y, mo] = m.split("-").map(Number); m = mo === 12 ? (y + 1) + "-01" : y + "-" + String(mo + 1).padStart(2, "0"); }
+  const rows = (R.rows || []).slice().sort((a, b) => a.via !== b.via ? (a.via === "גיא" ? -1 : 1) : a.name.localeCompare(b.name, "he"));
+  const paidOn = x => state.paid[x.key] || (x.paid_on_issue ? x.issued : null);
+  const invSec = new Set(inv.map(x => x.month));  // חודשים שיש להם כבר טבלה במעקב החשבוניות
+  const L = (cls, text, title) => h("span", { class: "ln " + cls, title: title || null }, text);
+  const tally = {};  // לכל חודש: כמה חסר בכל שורה
+  const cell = (c, m) => {
+    const t = tally[m] || (tally[m] = { rec: 0, inv: 0, pay: 0 });
+    const rs = sent[c.client_id], r = rs && rs[m], fresh = m === prevM;
+    const rec = !rs ? L("na", "קבלות: לא במעקב", "ללקוח הזה אין שורה במעקב הקבלות")
+      : r && r.done ? L("ok", "✓ קבלות", "נשלחו" + (r.date ? " ב‑" + heDate(r.date) : ""))
+      : r && r.note ? L("na", "קבלות: " + r.note)
+      : fresh ? L("wait", "… קבלות: עוד לא", "הקבלות על " + heMonth(m) + " יוצאות בתחילת " + heMonth(cur))
+      : (t.rec++, L("bad", "✗ קבלות", "לא סומן במעקב שהקבלות על " + heMonth(m) + " נשלחו"));
+    const xs = inv.filter(x => x.month === m && (x.clients || []).includes(c.client_id));
+    const shared = x => x.clients.length > 1 ? " · חשבונית משותפת: " + x.payer : "";
+    const invLines = !xs.length
+      ? [fresh && !invSec.has(m) ? L("wait", "… חשבונית: עוד לא", "החשבוניות על " + heMonth(m) + " יוצאות בתחילת " + heMonth(cur))
+        : L("na", "חשבונית: אין", invSec.has(m) ? "אין חשבונית על " + heMonth(m) + " שכוללת את הלקוח הזה" : "אין למעקב החשבוניות נתונים על " + heMonth(m)), null]
+      : xs.map(x => {
+        if (x.state === "open") { t.inv++; return [L("bad", "✗ חשבונית לא הופקה", x.note || null), null]; }
+        if (x.state === "self") return [L("na", "חשבונית: מופקת ידנית", x.note || null), null];
+        const p = paidOn(x), d = x.issued ? dayCount(x.issued, today()) - 1 : 0;
+        const docLine = L("ok", "✓ חשבונית", (x.paid_on_issue ? "חשבונית מס קבלה" : "חשבונית מס") + (x.doc ? " מס׳ " + x.doc : "") + (x.issued ? " · הופקה ב‑" + heDate(x.issued) : "") + " · " + money(x.total) + shared(x));
+        if (p) return [docLine, L("ok", "✓ שולם", "שולם ב‑" + heDate(p))];
+        t.pay++;
+        return [docLine, h("button", { class: "ln " + (d > LATE_DAYS ? "bad" : "wait"), type: "button", title: "ממתין לתשלום " + d + " ימים. לחיצה: סימון כשולם", onclick: () => openPaidDialog(x) },
+          (d > LATE_DAYS ? "! באיחור · " : "ממתין · ") + d + " ימים")];
+      });
+    const flat = invLines.flat().filter(Boolean);
+    const anyInv = xs.some(x => x.state === "issued");
+    return h("td", { class: "c" }, rec, flat, anyInv ? null : L("na", "שולם: –"));
+  };
+  if (!rows.length || !months.length) return h("div", { class: "empty" }, "אין עדיין נתונים ללשונית הזו.");
+  const body = rows.map(c => h("tr", {}, h("td", { title: c.name }, c.name, c.via !== "גיא" ? h("span", { class: "via" }, "דרך " + c.via) : null), months.map(m => cell(c, m))));
+  const upd = (F.meta || {}).updated || {};
+  return h("div", { class: "stack cst" },
+    h("p", { class: "note asof" }, h("b", {}, "עד מתי המידע מעודכן: "),
+      upd.receipts_sent ? ["מעקב הקבלות עודכן ב‑", num(heDate(upd.receipts_sent))] : "מעקב הקבלות",
+      upd.invoices ? [" · מעקב החשבוניות עודכן ב‑", num(heDate(upd.invoices))] : null,
+      " · ״שולם״ לפי הסימון במסך ״גבייה״, ומתעדכן מיד"),
+    h("section", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "קבלות, חשבוניות ותשלום, לפי לקוח וחודש")),
+      h("div", { class: "legend" }, h("span", { class: "ok" }, "✓ בוצע"), h("span", { class: "bad" }, "✗ חסר"), h("span", {}, "… עוד לא (החודש שעבר)"), h("span", {}, "ריחוף על שורה: הפרטים")),
+      h("div", { class: "cst-wrap" }, h("table", { class: "data sticky mtab cst" },
+        h("thead", {}, h("tr", {}, h("th", {}, "לקוח"), months.map(m => h("th", { class: m === prevM ? "sel" : null }, heMonth(m))))),
+        h("tbody", {}, body,
+          h("tr", { class: "total" }, h("td", {}, "חסר"), months.map(m => { const t = tally[m] || { rec: 0, inv: 0, pay: 0 };
+            return h("td", { class: "c" }, L(t.rec ? "bad" : "na", "קבלות: " + t.rec), L(t.inv ? "bad" : "na", "חשבוניות: " + t.inv), L(t.pay ? "wait" : "na", "לא שולמו: " + t.pay)); }))))),
+      h("p", { class: "note" }, h("b", {}, "מאיפה זה: "), "״קבלות״ = הקבלות על הפרסום ממטא וגוגל שנשלחו ללקוח, לפי מעקב הקבלות החודשיות. ״חשבונית״ = החשבונית ממני על אותו חודש, לפי מעקב החשבוניות. חשבונית שכוללת כמה לקוחות (שותף, או כמה עסקים של אותו לקוח) מופיעה אצל כל אחד מהם, ו״שולם״ שלה משותף. ״שולם״ מסמנים כאן בלחיצה על ״ממתין״, או במסך ״גבייה״. שורת ״חסר״ סופרת לקוחות, ולכן חשבונית משותפת נספרת אצל כל לקוח שבה.")));
 }
 
 /* חלונית ריחוף: ריבוע עם טבלה קטנה שנפתח מעל התא. items = [{name, amount, tag}] מהגדול לקטן. לא לינק ולא טבלה שנפתחת בדף. */
@@ -3634,12 +3708,12 @@ function screenManage(tab) {
   const F = state.fin, has = F && Object.keys(F).some(k => k !== "meta" && (Array.isArray(F[k]) ? F[k].length : F[k].rows && F[k].rows.length));
   return h("div", {}, h("h2", {}, "ניהול"),
     h("nav", { class: "groups", "aria-label": "ניהול" }, MANAGE_GROUPS.map(g => h("a", { href: "#/manage/" + g[2][0][0], "aria-current": g === group ? "true" : null }, g[1]))),
-    h("nav", { class: "tabs", "aria-label": group[1] }, group[2].map(([k, l]) => h("a", { href: "#/manage/" + k, "aria-current": k === tab ? "page" : null }, l))),
+    group[2].length > 1 ? h("nav", { class: "tabs", "aria-label": group[1] }, group[2].map(([k, l]) => h("a", { href: "#/manage/" + k, "aria-current": k === tab ? "page" : null }, l))) : null,
     group[0] === "compass" ? compassScreen(tab.replace("compass-", ""))
-    : group[0] !== "fin" ? textBlockCard("manage_" + tab, { marketing: "רעיונות לשיווק", sales: "רעיונות למכירות" }[tab], "כל רעיון שעולה, בלי סדר ובלי כללים...")
+    : group[0] !== "fin" && group[0] !== "cl" ? textBlockCard("manage_" + tab, { marketing: "רעיונות לשיווק", sales: "רעיונות למכירות" }[tab], "כל רעיון שעולה, בלי סדר ובלי כללים...")
     : !F ? h("div", { class: "empty" }, state.finErr ? "הנתונים של ״ניהול״ לא נטענו. רענן את הדף, ואם זה חוזר, הנתונים עוד לא הועלו." : "טוען…")
       : !has ? h("div", { class: "empty" }, "הנתונים של ״ניהול״ עוד לא הועלו.")
-      : { cashflow: screenCashflow, billing: screenBilling, expenses: screenExpenses, private: screenPrivate, map: screenMap }[tab](F));
+      : { cashflow: screenCashflow, billing: screenBilling, expenses: screenExpenses, private: screenPrivate, map: screenMap, clients: screenClientDocs }[tab](F));
 }
 const safeDecode = v => { try { return decodeURIComponent(v); } catch (e) { return v; } };  // כתובת עם % שבור לא מפילה את הדף
 function render() {
