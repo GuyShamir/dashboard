@@ -3101,6 +3101,7 @@ function screenClientDocs(F) {
     const t = tally[m] || (tally[m] = { rec: 0, inv: 0, pay: 0 });
     const rs = sent[c.client_id], r = rs && rs[m], fresh = m === prevM;
     const rec = !rs ? L("na", "קבלות: לא במעקב", "ללקוח הזה אין שורה במעקב הקבלות")
+      : r && r.done && r.to === "connectiv" ? L("ok", "✓ קבלות לקונקטיב", "הועברו לקונקטיב" + (r.date ? " ב‑" + heDate(r.date) : "") + ". הוצאה של העסק, לא קבלה ללקוח")
       : r && r.done ? L("ok", "✓ קבלות", "נשלחו" + (r.date ? " ב‑" + heDate(r.date) : ""))
       : r && r.note ? L("na", "קבלות: " + r.note)
       : fresh ? L("wait", "… קבלות: עוד לא", "הקבלות על " + heMonth(m) + " יוצאות בתחילת " + heMonth(cur))
