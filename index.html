@@ -870,7 +870,7 @@ function loadScript(src, integrity) {
 }
 
 /* ===== מצב ===== */
-const state = { clients: [], oldClients: [], oldOpen: false, metrics: [], tasks: [], comments: [], openThread: null, notes: [], sync: [], status: [], settings: {}, email: "", times: [], focus: false, timerBusy: false, archOpen: false, archSeen: null, archBusy: false, fin: null, finBusy: false, finErr: false, paid: {}, xkind: {}, xnovat: {}, dallas: null, dallasBusy: false, dallasErr: false, research: null, researchBusy: false, researchErr: false, resOpen: new Set(), en: { q: "", band: 0, use: 0, mark: 0, hide: false, page: 0, order: null }, enMarks: null, textDraft: {}, xOpen: new Set(), setOpen: new Set(), campaigns: [], cgoals: [], crm: [], recent: [], webinars: [], webRows: {}, webOld: false, xAllOpen: false, brand: null, finMonth: "", from: "", to: "", preset: "month", first: today(), showDone: false };
+const state = { clients: [], oldClients: [], oldOpen: false, metrics: [], tasks: [], comments: [], openThread: null, notes: [], sync: [], status: [], settings: {}, email: "", times: [], focus: false, timerBusy: false, archOpen: false, archSeen: null, archBusy: false, fin: null, finBusy: false, finErr: false, paid: {}, xkind: {}, xnovat: {}, dallas: null, dallasBusy: false, dallasErr: false, research: null, researchBusy: false, researchErr: false, resOpen: new Set(), en: { q: "", band: 0, use: 0, mark: 0, hide: false, page: 0, order: null }, enMarks: null, textDraft: {}, xOpen: new Set(), setOpen: new Set(), campaigns: [], cgoals: [], crm: [], recent: [], webinars: [], webRows: {}, webOld: false, xAllOpen: false, brand: null, finMonth: "", from: "", to: "", preset: "last30", first: today(), showDone: false };
 
 /* ===== הגדרות לפי לקוח (26.11.2026) =====
    מה שמיוחד ללקוח מסוים לא כתוב בדף, כי הדף ציבורי. הוא נשמר ב-app_settings, במפתח client_config, ונטען בכניסה:
@@ -905,6 +905,11 @@ function presetRange(k) {
     default: return [t.slice(0, 8) + "01", t];
   }
 }
+// ברירת המחדל של הטווח (גיא, 2.12.2026): ״30 הימים האחרונים״, בכל כניסה לדשבורד ובכל מעבר ללקוח אחר.
+// הטווח לא נשמר יותר בין כניסות. בתוך לקוח אפשר לבחור טווח אחר, והוא חוזר ל-30 יום כשעוברים ללקוח הבא.
+const DEFAULT_PRESET = "last30";
+const isDefaultRange = () => { const [f, t] = presetRange(DEFAULT_PRESET); return state.preset === DEFAULT_PRESET && state.from === f && state.to === t; };
+const resetRange = () => { const [f, t] = presetRange(DEFAULT_PRESET); return setRange(f, t, DEFAULT_PRESET); };
 const rangeDates = () => state.from === state.to ? heDate(state.from) : heDate(state.from) + " – " + heDate(state.to);
 // תצוגה לפי חשבון פרסום (גיא, 25.11.2026). hide = חשבונות שלא מוצגים ולא נספרים בסך, גם אם הנתונים שלהם נמשכים.
 // לקוח שנמצא כאן נספר ב״תוצאות״ (המרות + לידים + שיחות), ומקבל פירוט לפי חשבון בשלושת הכרטיסים העליונים.
@@ -958,17 +963,14 @@ async function setRange(from, to, preset) {
   catch (e) { console.error(e); if (mine === rangeSeq) toast("טעינת הנתונים נכשלה. הטווח הקודם נשאר."); return; }
   if (!ok) return;
   state.from = from; state.to = to; state.preset = preset;
-  try { localStorage.setItem("jd-range", JSON.stringify({ from, to, preset })); } catch (e) {}
   render();
 }
 async function loadAll() {
   const [clients, tasks, notes, first, sync, email, comments, status, settings, times] = await Promise.all([api.clients(), api.tasks(), api.notes(), api.firstMetricDate(), api.sync(), api.email(), api.comments(), api.syncStatus(), api.settings(), api.timeEntries(monthStartIso())]);
   state.status = status; state.settings = settings; state.times = times; applyClientConfig(settings.client_config);
   state.comments = comments; state.clients = clients; state.tasks = tasks; state.notes = notes; state.first = first; state.sync = sync; state.email = email;
-  let saved = null; try { saved = JSON.parse(localStorage.getItem("jd-range")); } catch (e) {}
-  const okDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
-  if (saved && saved.preset === "custom" && okDate(saved.from) && okDate(saved.to) && saved.from <= saved.to) { state.from = saved.from; state.to = saved.to; state.preset = "custom"; }
-  else { state.preset = saved && PRESETS.some(p => p[0] === saved.preset) ? saved.preset : "month"; [state.from, state.to] = presetRange(state.preset); }
+  try { localStorage.removeItem("jd-range"); } catch (e) {}  // הטווח שנשמר פעם לא חוזר (2.12.2026)
+  state.preset = DEFAULT_PRESET; [state.from, state.to] = presetRange(DEFAULT_PRESET);
   // שלב שני (26.11.2026): כל השאר יוצא בבת אחת, במקום שמונה שלבים אחד אחרי השני. כשל בכל אחד מהם, חוץ מהנתונים של הטווח, לא מפיל את הדף.
   // recent = 30 הימים האחרונים: ממוצעים קבועים ו״מבט על״, בלי קשר לטווח שנבחר.
   const per = clients.filter(c => +c.period_budget > 0 && c.period_start && c.period_end), wc = clients.filter(c => c.webinars);
@@ -2805,8 +2807,8 @@ function screenSettings() {
     ideaBankCard(),
     h("section", { class: "card" }, h("div", { class: "card-head" }, h("h3", {}, "הגדרות נוספות")),
       h("div", { class: "setrow" }, h("span", {}, "מראה"), theme),
-      h("div", { class: "setrow" }, h("span", {}, "טווח תאריכים שמור"), h("span", {}, rangeName() + " · ", num(rangeDates()), " ",
-        h("button", { class: "btn small", onclick: () => { const [f, t] = presetRange("month"); setRange(f, t, "month"); } }, "איפוס ל״החודש״"))),
+      h("div", { class: "setrow" }, h("span", {}, "טווח תאריכים"), h("span", {}, rangeName() + " · ", num(rangeDates()), " ",
+        h("button", { class: "btn small", onclick: () => resetRange() }, "איפוס ל״30 הימים האחרונים״"))),
       h("div", { class: "setrow" }, h("span", {}, "לקוחות פעילים"), h("span", {}, num(String(state.clients.length)))),
       h("div", { class: "setrow" }, h("span", {}, "מחובר בתור"), h("span", {}, num(state.email || "–"))),
       h("div", { class: "setrow" }, h("span", {}, "שער הדולר: כמה שקלים לדולר אחד"), rateForm),
@@ -3880,7 +3882,16 @@ async function start() {
   catch (e) { console.error(e); $app.replaceChildren(h("div", { class: "gate" }, h("div", { class: "empty" }, "טעינת הנתונים נכשלה. רענן את הדף, ואם זה חוזר, צא והיכנס מחדש."))); return; }
   render();
 }
-window.addEventListener("hashchange", () => { if (state.clients.length && $app.querySelector(".topbar")) { render(); document.scrollingElement.scrollTop = 0; } });
+// כניסה ללקוח, או מעבר ללקוח אחר, מחזירה את הטווח ל-30 הימים האחרונים (2.12.2026). המסך מתחלף מיד, והנתונים של הטווח נטענים אחריו.
+const clientKey = () => { const p = location.hash.replace(/^#\/?/, "").split("/"); return p[0] === "clients" ? (p[1] || "") : null; };
+let shownClient = clientKey();
+window.addEventListener("hashchange", () => {
+  if (!(state.clients.length && $app.querySelector(".topbar"))) return;
+  const k = clientKey(), moved = k !== null && k !== shownClient;  // גם חזרה ללקוח ממסך אחר (כללי, הגדרות...) נחשבת כניסה
+  shownClient = k;
+  render(); document.scrollingElement.scrollTop = 0;
+  if (moved && !isDefaultRange()) resetRange();
+});
 (async () => {
   try {
     if (MOCK) { await loadScript("mock.js");
