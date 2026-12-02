@@ -433,6 +433,51 @@ details.rt[open]>summary{border-bottom:1px solid var(--line);border-radius:12px 
 .lv.official{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .lv.contested,.lv.vendor{color:var(--danger);border-color:currentColor}
 @media (max-width:600px){details.rt>summary{grid-template-columns:minmax(0,1fr) auto;padding:12px 13px}details.rt>summary .lv{grid-column:1/-1;justify-self:start;order:3}.rbody{padding:12px 13px 14px}}
+/* מחקר › גלריה: כרטיסים של עמודים, ובלחיצה עמוד של פריט (סרטון גלילה, צילום מלא וניתוח) */
+.gchips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 16px}
+.gchip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--ink2)}
+.gchip small{color:var(--muted);font-weight:400}
+.gchip:hover{background:var(--surface2)}
+.gchip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.ggrid{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.gcard{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.gcard:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(16,24,40,.14)}
+.gcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.gthumb{position:relative;aspect-ratio:16/10;background:var(--surface2);overflow:hidden;border-bottom:1px solid var(--line)}
+.gthumb img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.gplay{position:absolute;inset-inline-start:10px;bottom:10px;background:rgba(10,16,26,.72);color:#fff;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px}
+.gbody{padding:13px 15px 15px;display:grid;gap:6px}
+.gtitle{font-weight:700;font-size:16px}
+.gmeta{color:var(--muted);font-size:12.5px}
+.ggist{margin:0;color:var(--ink2);font-size:14px;line-height:1.5}
+.gtags{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+.gtag{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--surface2);color:var(--ink2);font-size:12px;text-decoration:none;white-space:nowrap}
+.gtag.on{background:var(--accent-soft);color:var(--accent)}
+.gtag.more{color:var(--muted)}
+a.gtag:hover{background:var(--accent-soft);color:var(--accent)}
+.gitem{display:grid;gap:14px;max-width:1100px}
+.gback{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;justify-self:start}
+.ghead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ghead h3{margin:0 0 3px;font-size:22px}
+.gstagebar{display:flex;gap:8px;flex-wrap:wrap}
+.gstage{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;justify-content:center}
+.gstage .gvid,.gstage .gfull{display:block;border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,.25);background:#000}
+.gstage.desktop .gvid,.gstage.desktop .gfull{width:100%;max-width:960px}
+.gstage.mobile .gvid,.gstage.mobile .gfull{width:320px;max-width:100%;border-radius:22px;border:6px solid #111}
+.gfull{max-height:72vh;overflow-y:auto;overscroll-behavior:contain}
+.gfull img{display:block;width:100%;height:auto}
+.gcopy{background:var(--accent-soft);border-radius:12px;padding:12px 16px}
+.gcopy h4{margin:0 0 6px;font-size:13px;color:var(--accent)}
+.gcopy ol{margin:0;padding-inline-start:20px;display:grid;gap:4px}
+.gsecs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
+.gsec h4{margin:0 0 8px;font-size:15px}
+.gsec ul{margin:0;padding-inline-start:18px;display:grid;gap:6px;font-size:14px;line-height:1.55}
+.gfoot{display:grid;gap:8px;color:var(--ink2);font-size:14px}
+.gfoot p{margin:0}
+@media (max-width:600px){.ggrid{grid-template-columns:1fr}.gsecs{grid-template-columns:1fr}.gstage{padding:8px}.ghead h3{font-size:19px}}
+.ghow{margin:12px 0 4px}
+.ghow code{background:var(--surface2);padding:1px 7px;border-radius:6px;font-size:13px;font-family:inherit}
+.ghow .rbody ol{margin:0;padding-inline-start:20px;display:grid;gap:6px}
 /* מחקר › אנגלית: רשימת מילים (area.words). חיפוש, דירוג שכיחות, הסתרת התרגום ודפדוף */
 .enpanel{scroll-margin-top:80px}
 .enctl{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;margin:12px 0 8px}
@@ -758,6 +803,7 @@ function mockApi() {
     async removeDallasPost(id) { d.dallas.splice(d.dallas.findIndex(x => x.id === id), 1); },
     async dallasContent() { return window.JD_MOCK_DALLAS_CONTENT ? JSON.parse(JSON.stringify(window.JD_MOCK_DALLAS_CONTENT)) : null; },
     async research() { return window.JD_MOCK_RESEARCH ? JSON.parse(JSON.stringify(window.JD_MOCK_RESEARCH)) : null; },
+    async gallerySign() { return null; },  // מקומי: הקבצים נטענים מ-gallery/<id>/
   };
 }
 function supaApi(sb) {
@@ -864,6 +910,8 @@ function supaApi(sb) {
     async dallasContent() { const r = ok(await sb.from("fin_data").select("data").eq("key", "dallas_content").maybeSingle()); return r ? r.data : null; },
     // מסך ״מחקר״: כל התוכן (תחומים, נושאים ומקורות) בטבלה fin_data במפתח research. ממלא אותו build_research.py. נטען רק כשנכנסים למסך.
     async research() { const r = ok(await sb.from("fin_data").select("data").eq("key", "research").maybeSingle()); return r ? r.data : null; },
+    // ״מחקר › גלריה״: כתובות חתומות (6 שעות) לקבצים באחסון הפרטי gallery. קריאה מותרת רק למשתמש מורשה (gallery_read ב-storage.objects).
+    async gallerySign(paths) { const r = await sb.storage.from("gallery").createSignedUrls(paths, 21600); if (r.error) throw r.error; return r.data; },
   };
 }
 // integrity (לא חובה): חתימת השלמות של הקובץ. הדפדפן לא מריץ קובץ שהתוכן שלו השתנה, גם אם ה-CDN נפרץ (26.11.2026).
@@ -3517,7 +3565,7 @@ const RES_LEVEL = { strong: "מבוסס היטב", moderate: "מבוסס, תלו
 const RES_KIND = { research: "מחקר", official: "רשמי", book: "ספר", report: "דוח", third: "צד שלישי" };
 async function loadResearch() {
   state.researchBusy = true;
-  try { state.research = (await api.research()) || { areas: [] }; state.researchErr = false; } catch (e) { console.error(e); state.researchErr = true; }
+  try { state.research = (await api.research()) || { areas: [] }; state.researchErr = false; await signGallery(); } catch (e) { console.error(e); state.researchErr = true; }
   state.researchBusy = false; render();
 }
 // ״אנגלית״ (גיא, 29.11.2026): תחום שיש בו גם רשימת מילים, area.words. כל מילה: [מילה, חלק דיבר, תרגום, משפט לדוגמה, דירוג 1–3].
@@ -3632,7 +3680,7 @@ function wordsPanel(area) {
       hideBtn, h("button", { class: "btn small", type: "button", onclick: mix }, "ערבוב מחדש")), info, box, pager);
   draw(); return U ? h("div", {}, usageTop(), panel) : panel;
 }
-function screenResearch(tab) {
+function screenResearch(tab, sub) {
   const R = state.research, head = h("h2", {}, "מחקר");
   if (!R) return h("div", {}, head, h("div", { class: "empty" }, state.researchErr ? "המחקר לא נטען. רענן את הדף, ואם זה חוזר, התוכן עוד לא הועלה." : "טוען…"));
   const areas = (R.areas || []).filter(a => a && a.key && Array.isArray(a.topics));
@@ -3652,9 +3700,10 @@ function screenResearch(tab) {
       h("div", { class: "rbody" },
         sec("איפה זה בדשבורד", para(t.where), "rwhere"), sec("מה חשוב לדעת", list(t.points)), sec("איך משתמשים בזה", para(t.use)),
         sec("הסתייגות", para(t.caveat)), sec("להעמקה", para(t.next)), sec("מקורות", sources(t.sources)))); };
-  const tabs = h("nav", { class: "tabs", "aria-label": "תחומי המחקר" }, areas.map(a => h("a", { href: "#/research/" + a.key, "aria-current": a === area ? "page" : null }, a.title, " ", h("small", { class: "tagx" }, num(Array.isArray(a.words) && a.words.length ? count(a.words.length) : a.topics.length)))));
+  const tabs = h("nav", { class: "tabs", "aria-label": "תחומי המחקר" }, areas.map(a => h("a", { href: "#/research/" + a.key, "aria-current": a === area ? "page" : null }, a.title, " ", h("small", { class: "tagx" }, num(Array.isArray(a.items) ? a.items.length : Array.isArray(a.words) && a.words.length ? count(a.words.length) : a.topics.length)))));
   // בנייד שורת הלשוניות נגללת לרוחב: מביאים את הלשונית הפעילה למרכז, בלי להזיז את הדף עצמו
   requestAnimationFrame(() => { const a = tabs.querySelector('[aria-current="page"]'); if (a && tabs.scrollWidth > tabs.clientWidth) { const ar = a.getBoundingClientRect(), tr = tabs.getBoundingClientRect(); tabs.scrollLeft += ar.left + ar.width / 2 - (tr.left + tr.width / 2); } });
+  if (Array.isArray(area.items)) return h("div", {}, head, tabs, galleryPanel(area, sub));  // ״גלריה״ (2.12.2026)
   const words = Array.isArray(area.words) && area.words.length ? wordsPanel(area) : null, asOf = area.as_of || R.as_of;  // לתחום יכול להיות תאריך בדיקה משלו
   return h("div", {}, head, tabs,
     area.intro ? h("p", { class: "rintro" }, area.intro) : null,
@@ -3662,6 +3711,80 @@ function screenResearch(tab) {
     used.length ? h("div", { class: "rlegend" }, "רמת הביסוס בתחום הזה:", used.map(k => h("span", { class: "lv " + k }, RES_LEVEL[k]))) : null,
     area.topics.length ? h("div", { class: "rlist" }, area.topics.map(topic)) : words ? null : h("div", { class: "empty" }, "עוד אין נושאים בתחום הזה."),
     h("p", { class: "note" }, "נושא נפתח בלחיצה, וכל מקור נפתח בטאב חדש.", asOf ? [" המקורות נבדקו ב‑", num(heDate(asOf)), "."] : null, R.note && !words ? " " + R.note : null));
+}
+/* ===== מחקר › גלריה (2.12.2026): עמודים ששווה ללמוד מהם. המקור: למידה/CRO/גלריה/gallery.json ===== */
+// area.items: [{ id, title, url, saved, owner, kind, price, stack, gist, techniques, copy, sections: [{ key, title, points }], media: { cover, cover_mobile, full_desktop, full_mobile, video_desktop, video_mobile } }]
+// הקבצים (צילומים וסרטונים) לא בדף ולא בגיטהאב: הם באחסון הפרטי gallery ב-Supabase, ומוצגים דרך כתובות חתומות (item.urls[קובץ]).
+// בבדיקה המקומית (?mock=1) הם נטענים מ-gallery/<id>/ שליד הדף. area.howto: איך מוסיפים עמוד (הסקיל gallery-add), מוצג בראש הגלריה.
+const GAL_SEC = { motion: "✨", cro: "🎯", tracking: "📡", notes: "📝" };
+function galSrc(area, it, f) { if (!f) return null; if (it.urls && it.urls[f]) return it.urls[f]; return MOCK ? (area.media_base || "gallery/") + encodeURIComponent(it.id) + "/" + encodeURIComponent(f) : null; }
+// כתובות חתומות לכל קובצי הגלריה, בקריאה אחת. בתוקף 6 שעות; אחרי 5 שעות חותמים מחדש (galleryPanel)
+async function signGallery() {
+  const g = ((state.research || {}).areas || []).find(a => Array.isArray(a.items)); if (!g || !g.items.length) return;
+  const paths = [...new Set(g.items.flatMap(it => Object.values(it.media || {}).map(f => it.id + "/" + f)))];
+  try { const r = await api.gallerySign(paths); if (!Array.isArray(r)) return;
+    const map = Object.fromEntries(r.filter(x => x && x.signedUrl).map(x => [x.path, x.signedUrl]));
+    g.items.forEach(it => { it.urls = {}; Object.values(it.media || {}).forEach(f => { if (map[it.id + "/" + f]) it.urls[f] = map[it.id + "/" + f]; }); });
+    state.gallerySigned = Date.now();
+  } catch (e) { console.error(e); }
+}
+function galleryPanel(area, sub) {
+  const items = area.items || [];
+  state.gal = state.gal || { tech: "", view: "video", dev: "desktop" };
+  const G = state.gal, it = sub ? items.find(x => x.id === sub) : null;
+  if (state.gallerySigned && Date.now() - state.gallerySigned > 5 * 3600e3 && !state.gallerySigning) { state.gallerySigning = true; signGallery().finally(() => { state.gallerySigning = false; render(); }); }
+  if (sub && !it) return h("div", { class: "empty" }, "העמוד הזה לא נמצא בגלריה. ", h("a", { href: "#/research/" + area.key }, "חזרה לגלריה"));
+  if (it) {  // עמוד של פריט אחד
+    if (G.last !== it.id) { G.last = it.id; requestAnimationFrame(() => { document.scrollingElement.scrollTop = 0; }); }
+    const m = it.media || {}, dev = G.dev, isVid = G.view === "video";
+    const seg = (opts, cur, set, label) => h("div", { class: "seg", role: "group", "aria-label": label }, opts.map(([k, t]) => h("button", { type: "button", class: cur === k ? "on" : null, "aria-pressed": cur === k ? "true" : "false", onclick: () => { set(k); render(); } }, t)));
+    const vid = m["video_" + dev], full = m["full_" + dev], poster = galSrc(area, it, dev === "mobile" ? m.cover_mobile : m.cover);
+    const stage = isVid && vid ? h("video", { class: "gvid", src: galSrc(area, it, vid), poster, controls: true, muted: true, autoplay: true, loop: true, playsInline: true, preload: "metadata" })
+      : full ? h("div", { class: "gfull", tabIndex: 0, "aria-label": "צילום מלא של העמוד, נגלל" }, h("img", { src: galSrc(area, it, full), alt: "צילום מלא של " + it.title + (dev === "mobile" ? " בנייד" : " במחשב"), loading: "lazy" }))
+      : h("div", { class: "empty" }, "אין צילום כזה לעמוד הזה.");
+    return h("div", { class: "gitem" },
+      h("a", { class: "gback", href: "#/research/" + area.key }, "→ לכל הגלריה"),
+      h("div", { class: "ghead" },
+        h("div", {}, h("h3", {}, it.title), h("div", { class: "gmeta" }, [it.kind, it.owner, it.saved ? "נשמר ב‑" + heDate(it.saved) : null].filter(Boolean).join(" · "))),
+        cleanUrl(it.url) ? h("a", { class: "btn small", href: cleanUrl(it.url), target: "_blank", rel: "noopener noreferrer" }, "לעמוד החי ↗") : null),
+      it.gist ? h("p", { class: "rintro" }, it.gist) : null,
+      h("div", { class: "gstagebar" }, seg([["video", "סרטון גלילה"], ["full", "צילום מלא"]], G.view, v => G.view = v, "סוג התצוגה"), seg([["desktop", "מחשב"], ["mobile", "נייד"]], dev, v => G.dev = v, "מכשיר")),
+      h("div", { class: "gstage " + dev }, stage),
+      Array.isArray(it.copy) && it.copy.length ? h("div", { class: "gcopy" }, h("h4", {}, "שווה להעתיק"), h("ol", {}, it.copy.map(x => h("li", {}, x)))) : null,
+      h("div", { class: "gsecs" }, (it.sections || []).map(sc => h("section", { class: "card gsec" }, h("h4", {}, (GAL_SEC[sc.key] ? GAL_SEC[sc.key] + " " : "") + sc.title), h("ul", {}, (sc.points || []).map(x => h("li", {}, x)))))),
+      h("div", { class: "gfoot" },
+        it.stack ? h("p", {}, h("b", {}, "על מה זה בנוי: "), it.stack) : null,
+        it.price ? h("p", {}, h("b", {}, "המחיר בעמוד: "), it.price) : null,
+        Array.isArray(it.techniques) && it.techniques.length ? h("div", { class: "gtags" }, it.techniques.map(t => h("a", { class: "gtag", href: "#/research/" + area.key, onclick: () => { G.tech = t; } }, t))) : null));
+  }
+  // הרשת: כרטיס לכל עמוד, וסינון לפי טכניקה
+  const freq = {}; items.forEach(x => (x.techniques || []).forEach(t => { freq[t] = (freq[t] || 0) + 1; }));
+  const techs = Object.keys(freq).sort((a, b) => freq[b] - freq[a] || a.localeCompare(b, "he"));
+  if (G.tech && !freq[G.tech]) G.tech = "";
+  const shown = items.filter(x => !G.tech || (x.techniques || []).includes(G.tech)).sort((a, b) => String(b.saved || "").localeCompare(String(a.saved || "")));
+  const chip = (t, label) => h("button", { type: "button", class: "gchip" + (G.tech === t ? " on" : ""), "aria-pressed": G.tech === t ? "true" : "false", onclick: () => { G.tech = G.tech === t && t ? "" : t; render(); } }, label || t, t ? h("small", {}, " " + freq[t]) : null);
+  const card = x => { const m = x.media || {}, tl = x.techniques || [];
+    return h("a", { class: "gcard", href: "#/research/" + area.key + "/" + encodeURIComponent(x.id) },
+      h("div", { class: "gthumb" }, m.cover ? h("img", { src: galSrc(area, x, m.cover), alt: "", loading: "lazy" }) : null, m.video_desktop ? h("span", { class: "gplay", "aria-hidden": "true" }, "▶ סרטון") : null),
+      h("div", { class: "gbody" },
+        h("div", { class: "gtitle" }, x.title),
+        h("div", { class: "gmeta" }, [x.kind, x.owner, x.saved ? heDate(x.saved) : null].filter(Boolean).join(" · ")),
+        x.gist ? h("p", { class: "ggist" }, x.gist) : null,
+        tl.length ? h("div", { class: "gtags" }, tl.slice(0, 4).map(t => h("span", { class: "gtag" + (t === G.tech ? " on" : "") }, t)), tl.length > 4 ? h("span", { class: "gtag more", dir: "ltr" }, "+" + (tl.length - 4)) : null) : null)); };
+  const H = area.howto;
+  const howto = H ? h("details", { class: "rt ghow", open: !!state.galHow, ontoggle: ev => { state.galHow = ev.target.open; } },
+    h("summary", {}, h("span", { class: "rtt" }, "📌 " + (H.title || "איך מוסיפים עמוד לגלריה")), H.skill ? h("span", { class: "lv", dir: "ltr" }, H.skill) : h("span", {}), h("span", { class: "chev", "aria-hidden": "true" }, "▾"),
+      Array.isArray(H.say) && H.say.length ? h("span", { class: "rtg" }, "כותבים לשימי: ", H.say.map((x, i) => [i ? " או " : "", h("code", { dir: /^[\/A-Za-z]/.test(x) ? "ltr" : "rtl" }, x)])) : null),
+    h("div", { class: "rbody" },
+      H.where ? h("div", { class: "rwhere" }, H.where) : null,
+      Array.isArray(H.steps) && H.steps.length ? h("div", {}, h("h4", {}, "מה קורה"), h("ol", {}, H.steps.map(x => h("li", {}, x)))) : null,
+      Array.isArray(H.notes) && H.notes.length ? h("div", {}, h("h4", {}, "כדאי לדעת"), h("ul", {}, H.notes.map(x => h("li", {}, x)))) : null)) : null;
+  return h("div", {},
+    area.intro ? h("p", { class: "rintro" }, area.intro) : null,
+    howto,
+    techs.length && items.length > 1 ? h("div", { class: "gchips", role: "group", "aria-label": "סינון לפי טכניקה" }, chip("", "הכול"), techs.map(t => chip(t))) : null,
+    shown.length ? h("div", { class: "ggrid" }, shown.map(card)) : h("div", { class: "empty" }, items.length ? "אין עמוד עם הטכניקה הזאת." : "עוד אין עמודים בגלריה."),
+    h("p", { class: "note" }, "כרטיס נפתח בלחיצה. איך מוסיפים עמוד: הכרטיס 📌 למעלה."));
 }
 /* ===== ניהול › מצפן (גיא, 25.11.2026): מטרה, ותיעוד הפעולות בשביל המטרה. פעם לשיווק ופעם למכירות ===== */
 // הכול ב-app_settings, בלי טבלה חדשה. area = marketing / sales.
@@ -3751,7 +3874,7 @@ function render() {
   if (scr === "research" && !state.research && !state.researchBusy && !state.researchErr) loadResearch();  // וגם התוכן של ״מחקר״
   document.body.classList.toggle("focus", !!state.focus && scr === "clients");
   const keep = document.scrollingElement.scrollTop, navKeep = (document.querySelector(".subnav") || {}).scrollTop || 0;
-  $app.replaceChildren(top, h("main", { class: "page" }, scr === "clients" ? screenClient(idOf(safeDecode(parts[1] || ""))) : scr === "settings" ? screenSettings() : scr === "manage" ? screenManage(parts[1]) : scr === "dallas" ? screenDallas() : scr === "research" ? screenResearch(parts[1]) : screenGeneral()));
+  $app.replaceChildren(top, h("main", { class: "page" }, scr === "clients" ? screenClient(idOf(safeDecode(parts[1] || ""))) : scr === "settings" ? screenSettings() : scr === "manage" ? screenManage(parts[1]) : scr === "dallas" ? screenDallas() : scr === "research" ? screenResearch(parts[1], safeDecode(parts[2] || "")) : screenGeneral()));
   document.scrollingElement.scrollTop = keep;
   railShell();
   const nav = document.querySelector(".subnav"); if (nav) nav.scrollTop = navKeep;  // תפריט הלקוחות נשאר במקום שגללו אליו (הארכיון בסוף שלו)
