@@ -218,6 +218,8 @@ dialog h3{margin-bottom:4px}
 .cpick{display:grid;gap:10px;max-height:min(52vh,420px);overflow-y:auto;padding:2px}
 .cpick label{display:flex;align-items:center;gap:8px;cursor:pointer}
 .cpick input{width:16px;height:16px;accent-color:var(--accent);margin:0;flex:none}
+.cpick-all{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;padding:2px 2px 10px;border-bottom:1px solid var(--line, rgba(127,127,127,.25))}
+.cpick-all input{width:16px;height:16px;accent-color:var(--accent);margin:0;flex:none}
 .cagents{display:grid;grid-template-columns:minmax(200px,1fr) 2fr;gap:18px}
 .cagents ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;align-content:start}
 .cagents li{display:flex;align-items:center;gap:4px}
@@ -2624,7 +2626,11 @@ async function removeAgent(a) {
 // אין רשימה נפרדת: הבחירה נשמרת ב-clients.agents, אותה רשימה שהכרטיס ״סוכנים״ בדף הלקוח מציג ושהפלוס שם מעדכן.
 const agentClients = a => state.clients.filter(c => clientAgents(c).includes(a.name));
 function openAgentClientsDialog(a) {
-  const boxes = state.clients.map(c => [c, h("input", { type: "checkbox", checked: clientAgents(c).includes(a.name) })]);
+  // ״בחירת הכל״ (גיא, 2.12.2026): מסמן את כל הלקוחות שקיימים עכשיו, חד־פעמי. לקוח חדש לא מצטרף לבד. לחיצה נוספת מורידה מכולם.
+  const all = h("input", { type: "checkbox", onchange: () => { for (const [, b] of boxes) b.checked = all.checked; } });
+  const syncAll = () => { const n = boxes.filter(([, b]) => b.checked).length; all.checked = !!boxes.length && n === boxes.length; all.indeterminate = n > 0 && n < boxes.length; };
+  const boxes = state.clients.map(c => [c, h("input", { type: "checkbox", checked: clientAgents(c).includes(a.name), onchange: () => syncAll() })]);
+  syncAll();
   const err = h("p", { class: "err", role: "alert" });
   const save = h("button", { class: "btn primary", type: "submit" }, "שמירה");
   const dlg = h("dialog", { onclose: () => dlg.remove() });
@@ -2647,6 +2653,7 @@ function openAgentClientsDialog(a) {
     },
   }, h("h3", {}, "הלקוחות של ״" + a.name + "״"),
     h("p", { class: "note", style: "margin:0" }, "הסוכן יופיע בכרטיס ״סוכנים״ של כל לקוח שמסומן."),
+    boxes.length > 1 ? h("label", { class: "cpick-all" }, all, "בחירת הכל") : null,
     h("div", { class: "cpick" }, boxes.map(([c, box]) => h("label", {}, box, c.name))), err,
     h("div", { class: "row-end" }, save, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, "ביטול"))));
   document.body.append(dlg); dlg.showModal(); if (boxes.length) boxes[0][1].focus();
