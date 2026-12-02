@@ -530,6 +530,52 @@ a.gtag:hover{background:var(--accent-soft);color:var(--accent)}
 .enused{color:var(--good);font-size:12px;font-weight:600;margin-inline-start:auto;white-space:nowrap}
 .enpager .tagx{margin:0;font-size:13px}
 h3.enmore{margin:24px 0 8px;font-size:15px}
+/* מחקר › אנגלית: שלוש רובריקות (2.12.2026): שיעורים פרטיים, אוצר מילים, התחלת סשן */
+.ensub{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
+.ensub a{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 15px;font-size:14px;font-weight:600;color:var(--ink2);text-decoration:none;white-space:nowrap}
+.ensub a:hover{background:var(--surface2)}
+.ensub a[aria-current=page]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.enles{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:14px;margin-top:12px;align-items:start}
+.enles .lsl{position:sticky;top:80px;max-height:calc(100dvh - 100px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px;display:grid;gap:2px}
+.enles .lsl button{all:unset;box-sizing:border-box;display:grid;gap:2px;padding:9px 11px;border-radius:9px;cursor:pointer;min-width:0}
+.enles .lsl button:hover{background:var(--surface2)}
+.enles .lsl button:focus-visible{outline:2px solid var(--accent)}
+.enles .lsl button.on{background:var(--accent-soft)}
+.enles .lsl .ld{font-weight:700;font-size:14px}
+.enles .lsl .lt{font-size:12.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.enles .lsl .lt.none{color:var(--muted);font-style:italic}
+.lsum{scroll-margin-top:80px}
+.lsum h3{margin:0 0 4px;font-size:18px}
+.lsum .lmeta{color:var(--muted);font-size:13px;margin:0 0 10px}
+.lsum h4{margin:18px 0 6px;font-size:15px}
+.lsum ul,.lsum ol{margin:0;padding-inline-start:20px;display:grid;gap:5px}
+.lsum li,.lsum p{line-height:1.55;font-size:14.5px;overflow-wrap:anywhere}
+.lsum p{margin:6px 0}
+.lsum .tw{overflow-x:auto}
+.lsum table{border-collapse:collapse;width:100%;font-size:14px}
+.lsum th,.lsum td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.lsum th{color:var(--ink2);font-weight:600;background:var(--surface2)}
+.lsum code{background:var(--surface2);padding:0 5px;border-radius:5px;font-family:inherit}
+@media (max-width:760px){.enles{grid-template-columns:1fr}.enles .lsl{position:static;max-height:260px}}
+.ses textarea{width:100%;min-height:170px;resize:vertical;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);font:inherit;font-size:16px;line-height:1.55}
+.ses textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.ses .sbar{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.ses .sbar .tagx{margin:0}
+.ses .btn.rec{border-color:var(--danger);color:var(--danger)}
+.ses .btn.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ses .btn:disabled{opacity:.55;cursor:default}
+.sres{display:grid;gap:12px;margin-top:14px}
+.sres h4{margin:0 0 8px;font-size:15px}
+.sres .imp{direction:ltr;text-align:left;font-size:16px;line-height:1.6;margin:0;white-space:pre-wrap}
+.sres .tw{overflow-x:auto}
+.sres table{border-collapse:collapse;width:100%;font-size:14.5px}
+.sres th,.sres td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:start;vertical-align:top}
+.sres th{color:var(--ink2);font-weight:600;background:var(--surface2)}
+.sres td.w{color:var(--danger);text-decoration:line-through;text-decoration-thickness:1px}
+.sres td.r{font-weight:700;color:var(--good)}
+.sres ul{margin:0;padding-inline-start:20px;display:grid;gap:5px}
+.sres .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.serr{color:var(--danger);margin:10px 0 0;font-size:14px}
 .st{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;white-space:nowrap;color:var(--ink2)}
 .st.wait{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-weight:600}
 .st.done{color:var(--muted)}
@@ -807,6 +853,12 @@ function mockApi() {
     async dallasContent() { return window.JD_MOCK_DALLAS_CONTENT ? JSON.parse(JSON.stringify(window.JD_MOCK_DALLAS_CONTENT)) : null; },
     async research() { return window.JD_MOCK_RESEARCH ? JSON.parse(JSON.stringify(window.JD_MOCK_RESEARCH)) : null; },
     async gallerySign() { return null; },  // מקומי: הקבצים נטענים מ-gallery/<id>/
+    async englishCheck(text) {  // מקומי: תשובה לדוגמה, בלי Claude. ״fail״ בטקסט מדמה שגיאה.
+      await new Promise(r => setTimeout(r, 700));
+      if (/fail/i.test(text)) throw new Error("מפתח ה-API של Anthropic עוד לא הוגדר ב-Supabase.");
+      return { corrections: [{ wrong: "the computer is stuck", right: "the computer gets stuck", why: "משהו שקורה מדי פעם: gets stuck." }, { wrong: "AI consume a lot of RAM", right: "AI consumes a lot of RAM", why: "בגוף שלישי יחיד בהווה מוסיפים s." }, { wrong: "I took it for everywhere", right: "I take it everywhere", why: "הרגל בהווה, ובלי for." }],
+        improved: "Sometimes my computer gets stuck, because AI consumes a lot of RAM. I take it everywhere, so I'm thinking about replacing it and buying a new one.", tips: ["לשים לב ל‑s בגוף שלישי (it consumes, it reminds me).", "דברים שקורים מדי פעם: gets stuck, gets tired."] };
+    },
   };
 }
 function supaApi(sb) {
@@ -915,6 +967,12 @@ function supaApi(sb) {
     async research() { const r = ok(await sb.from("fin_data").select("data").eq("key", "research").maybeSingle()); return r ? r.data : null; },
     // ״מחקר › גלריה״: כתובות חתומות (6 שעות) לקבצים באחסון הפרטי gallery. קריאה מותרת רק למשתמש מורשה (gallery_read ב-storage.objects).
     async gallerySign(paths) { const r = await sb.storage.from("gallery").createSignedUrls(paths, 21600); if (r.error) throw r.error; return r.data; },
+    // ״מחקר › אנגלית › התחלת סשן״: בדיקת טקסט ב-Claude, דרך ה-Edge Function ‏english-check (המקור: functions/english-check/index.ts).
+    async englishCheck(text) {
+      const r = await sb.functions.invoke("english-check", { body: { text } });
+      if (r.error) { let msg = ""; try { msg = (await r.error.context.json()).error; } catch (e) {} throw new Error(msg || "הבדיקה נכשלה. נסה שוב."); }
+      return r.data;
+    },
   };
 }
 // integrity (לא חובה): חתימת השלמות של הקובץ. הדפדפן לא מריץ קובץ שהתוכן שלו השתנה, גם אם ה-CDN נפרץ (26.11.2026).
@@ -3706,6 +3764,116 @@ function wordsPanel(area) {
       hideBtn, h("button", { class: "btn small", type: "button", onclick: mix }, "ערבוב מחדש")), info, box, pager);
   draw(); return U ? h("div", {}, usageTop(), panel) : panel;
 }
+/* ===== מחקר › אנגלית: שלוש רובריקות (גיא, 2.12.2026): שיעורים פרטיים, אוצר מילים, התחלת סשן ===== */
+// הכתובות: #/research/english/lessons (ברירת המחדל), /words (מה שהיה עד עכשיו: 3,000 המילים, המפה והבינגו), /session.
+// ״שיעורים פרטיים״: area.lessons מגיע מ-build_english_lessons.py: [{ date, title, topics, duration, link, summary }], מהחדש לישן.
+// summary הוא markdown (הסעיף ״סיכום השיעור״ מקובץ השיעור). mdBlocks מצייר ממנו רק כותרות, רשימות, טבלאות ו-**הדגשה**, דרך h() ובלי innerHTML.
+function mdInline(t) {
+  const out = [], re = /\*\*(.+?)\*\*|`([^`]+)`/g; let i = 0, m;
+  while ((m = re.exec(t))) { if (m.index > i) out.push(t.slice(i, m.index)); out.push(m[1] != null ? h("strong", {}, m[1]) : h("code", {}, m[2])); i = re.lastIndex; }
+  if (i < t.length) out.push(t.slice(i)); return out;
+}
+function mdBlocks(md) {
+  const L = String(md || "").split("\n"), out = []; let i = 0;
+  const isItem = s => /^\s*(- |\d+\. )/.test(s), cells = r => r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(c => c.trim());
+  while (i < L.length) {
+    const ln = L[i]; let m;
+    if (!ln.trim()) { i++; continue; }
+    if ((m = ln.match(/^#{3,6}\s+(.*)/))) { out.push(h("h4", {}, mdInline(m[1]))); i++; continue; }
+    if (/^\s*\|/.test(ln)) {
+      const rows = []; while (i < L.length && /^\s*\|/.test(L[i])) rows.push(L[i++]);
+      const [hd, ...rs] = rows.filter(r => !/^\s*\|[\s:|-]+$/.test(r));
+      out.push(h("div", { class: "tw" }, h("table", {}, h("thead", {}, h("tr", {}, cells(hd).map(c => h("th", { dir: "auto" }, mdInline(c))))),
+        h("tbody", {}, rs.map(r => h("tr", {}, cells(r).map(c => h("td", { dir: "auto" }, mdInline(c)))))))));
+      continue;
+    }
+    if (isItem(ln)) {  // רשימה, עם רמה אחת של תת-רשימה
+      const tag = /^\s*\d+\. /.test(ln) ? "ol" : "ul", items = [];
+      while (i < L.length && isItem(L[i])) {
+        const ind = L[i].match(/^\s*/)[0].length, txt = L[i].replace(/^\s*(- |\d+\. )/, "");
+        if (ind > 0 && items.length) { const last = items[items.length - 1]; (last.sub = last.sub || { tag: /^\s*\d+\. /.test(L[i]) ? "ol" : "ul", items: [] }).items.push(txt); }
+        else items.push({ txt });
+        i++;
+      }
+      out.push(h(tag, {}, items.map(x => h("li", {}, mdInline(x.txt), x.sub ? h(x.sub.tag, {}, x.sub.items.map(t => h("li", {}, mdInline(t)))) : null))));
+      continue;
+    }
+    out.push(h("p", {}, mdInline(ln))); i++;
+  }
+  return out;
+}
+function lessonsPanel(area) {
+  const L = area.lessons || [];
+  if (!L.length) return h("div", { class: "empty" }, "עוד אין שיעורים.");
+  const cur = L.find(x => x.date === state.enLesson) || L[0], n = x => L.length - L.indexOf(x);
+  const pick = x => { state.enLesson = x.date; render(); if (matchMedia("(max-width:760px)").matches) requestAnimationFrame(() => { const el = document.getElementById("lsum"); if (el) el.scrollIntoView({ block: "start" }); }); };
+  const list = h("nav", { class: "lsl", "aria-label": "השיעורים" }, L.map(x => h("button", { type: "button", class: x === cur ? "on" : null, "aria-current": x === cur ? "true" : null, onclick: () => pick(x) },
+    h("span", { class: "ld" }, "שיעור ", num(String(n(x))), " · ", num(heDate(x.date))),
+    h("span", { class: "lt" + (x.title ? "" : " none"), title: x.title || null }, x.title || "בלי סיכום"))));
+  const meta = [cur.duration ? ["משך ההקלטה ", num(cur.duration)] : null, cleanUrl(cur.link) ? h("a", { href: cleanUrl(cur.link), target: "_blank", rel: "noopener noreferrer" }, "ההקלטה ב‑Timeless ↗") : null].filter(Boolean);
+  const sum = h("article", { class: "card lsum", id: "lsum" },
+    h("h3", {}, "שיעור ", num(String(n(cur))), " · ", num(heDate(cur.date))),
+    meta.length ? h("p", { class: "lmeta" }, meta.flatMap((x, i) => i ? [" · ", x] : [x])) : null,
+    cur.summary ? mdBlocks(cur.summary) : h("div", { class: "empty" }, "לשיעור הזה אין סיכום."));
+  return h("div", { class: "enles" }, list, sum);
+}
+// ״התחלת סשן״: כותבים או מכתיבים טקסט חופשי באנגלית, ״תבדוק אותי״ שולח אותו ל-Edge Function ‏english-check (Claude),
+// וחוזרים טבלת תיקונים, גרסה משופרת (אפשר להשמיע) ועד שלושה דברים לתרגל. הטקסט לא נשמר. ההכתבה וההשמעה של הדפדפן (בכרום).
+// המצב ב-state.enSes, כדי ש-render() לא ימחק את מה שנכתב. בזמן הכתבה לא קוראים ל-render(): כותבים ישר לתיבה (#ses-ta).
+const EN_SR = window.SpeechRecognition || window.webkitSpeechRecognition, EN_MAX = 4000;
+let enRec = null;
+function sessionPanel() {
+  const S = state.enSes = state.enSes || { text: "", res: null, busy: false, err: "" };
+  const box = () => document.getElementById("ses-ta");
+  const counter = h("span", { class: "tagx" });
+  const cnt = () => { const l = (box() || ta).value.length; counter.replaceChildren(num(count(l)), " / ", num(count(EN_MAX)), " תווים"); counter.style.color = l > EN_MAX ? "var(--danger)" : ""; };
+  const ta = h("textarea", { id: "ses-ta", lang: "en", dir: "ltr", spellcheck: "true", placeholder: "Write or dictate anything in English…", "aria-label": "הטקסט באנגלית לבדיקה", oninput: () => { S.text = ta.value; cnt(); } });
+  ta.value = S.text;
+  const micBtn = h("button", { type: "button", class: "btn" + (enRec ? " rec" : ""), disabled: !EN_SR || S.busy, "aria-pressed": String(!!enRec), onclick: () => mic() }, enRec ? "⏹ לעצור הכתבה" : "🎤 להכתיב");
+  const setMic = () => { micBtn.classList.toggle("rec", !!enRec); micBtn.setAttribute("aria-pressed", String(!!enRec)); micBtn.textContent = enRec ? "⏹ לעצור הכתבה" : "🎤 להכתיב"; };
+  function mic() {
+    if (enRec) { enRec.stop(); return; }
+    const r = new EN_SR(), el = box() || ta, base = el.value.replace(/\s+$/, ""), sep = base ? " " : ""; let fin = "";
+    r.lang = "en-US"; r.continuous = true; r.interimResults = true;
+    r.onresult = ev => { let tmp = ""; for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = ev.results[i][0].transcript; if (ev.results[i].isFinal) fin += t; else tmp += t; }
+      const t = box(); if (!t) return; t.value = base + sep + (fin + tmp).trim(); S.text = base + sep + fin.trim(); cnt(); };
+    r.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") toast("אין גישה למיקרופון. צריך לאשר אותה בדפדפן."); else if (ev.error !== "no-speech" && ev.error !== "aborted") toast("ההכתבה נעצרה (" + ev.error + ")."); };
+    r.onend = () => { enRec = null; const t = box(); if (t) S.text = t.value; setMic(); };
+    enRec = r; r.start(); setMic();
+  }
+  async function check() {
+    const text = ((box() || ta).value || "").trim();
+    if (!text) { toast("כתוב או הכתב קודם טקסט באנגלית."); return; }
+    if (text.length > EN_MAX) { toast("הטקסט ארוך מדי. עד " + count(EN_MAX) + " תווים."); return; }
+    if (enRec) enRec.stop();
+    S.text = text; S.busy = true; S.err = ""; render();
+    try { const r = await api.englishCheck(text); S.res = { corrections: Array.isArray(r && r.corrections) ? r.corrections : [], improved: String((r && r.improved) || ""), tips: Array.isArray(r && r.tips) ? r.tips : [] }; }
+    catch (e) { console.error(e); S.err = (e && e.message) || "הבדיקה נכשלה. נסה שוב."; }
+    S.busy = false; render();
+    requestAnimationFrame(() => { const el = document.getElementById(S.err ? "ses-err" : "sres"); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); });
+  }
+  const R = S.res, say = t => { if (!window.speechSynthesis) return; if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; } const u = new SpeechSynthesisUtterance(t); u.lang = "en-US"; u.rate = .95; speechSynthesis.speak(u); };
+  const res = R ? h("div", { class: "sres", id: "sres" },
+    h("div", { class: "card" }, h("h4", {}, "תיקונים", R.corrections.length ? [" (", num(count(R.corrections.length)), ")"] : null),
+      R.corrections.length ? h("div", { class: "tw" }, h("table", {},
+        h("thead", {}, h("tr", {}, h("th", {}, "כתבת"), h("th", {}, "נכון"), h("th", {}, "למה"))),
+        h("tbody", {}, R.corrections.map(c => h("tr", {}, h("td", { class: "w", lang: "en", dir: "ltr" }, String(c.wrong || "")), h("td", { class: "r", lang: "en", dir: "ltr" }, String(c.right || "")), h("td", {}, String(c.why || "")))))))
+        : h("p", {}, "לא נמצאו טעויות. כל הכבוד.")),
+    R.improved ? h("div", { class: "card" }, h("h4", {}, "הגרסה המשופרת"), h("p", { class: "imp", lang: "en" }, R.improved),
+      h("div", { class: "acts" },
+        window.speechSynthesis ? h("button", { type: "button", class: "btn small", onclick: () => say(R.improved) }, "🔊 להשמיע") : null,
+        h("button", { type: "button", class: "btn small", onclick: async () => { try { await navigator.clipboard.writeText(R.improved); toast("הועתק."); } catch (e) { toast("ההעתקה לא הצליחה."); } } }, "להעתיק"),
+        h("button", { type: "button", class: "btn small", onclick: () => { S.text = ""; S.res = null; S.err = ""; render(); requestAnimationFrame(() => { const t = box(); if (t) { t.focus(); t.scrollIntoView({ block: "center" }); } }); } }, "לנסות שוב מההתחלה"))) : null,
+    R.tips.length ? h("div", { class: "card" }, h("h4", {}, "מה לתרגל"), h("ul", {}, R.tips.map(t => h("li", {}, String(t))))) : null) : null;
+  const go = h("button", { type: "button", class: "btn go", disabled: S.busy, onclick: check }, S.busy ? "בודק…" : "תבדוק אותי");
+  cnt();
+  return h("div", { class: "ses" },
+    h("div", { class: "card" },
+      h("p", { class: "note", style: "margin-top:0" }, "כותבים או מכתיבים כל טקסט באנגלית, ולוחצים ״תבדוק אותי״. חוזרים: מה לתקן, גרסה טבעית שאפשר גם להשמיע, ומה כדאי לתרגל. הטקסט נשלח לבדיקה ב‑Claude ולא נשמר בדשבורד."),
+      ta, h("div", { class: "sbar" }, go, micBtn, counter, EN_SR ? null : h("span", { class: "tagx" }, "ההכתבה עובדת בכרום.")),
+      S.err ? h("p", { class: "serr", id: "ses-err", role: "alert" }, S.err) : null),
+    res);
+}
 function screenResearch(tab, sub) {
   const R = state.research, head = h("h2", {}, "מחקר");
   if (!R) return h("div", {}, head, h("div", { class: "empty" }, state.researchErr ? "המחקר לא נטען. רענן את הדף, ואם זה חוזר, התוכן עוד לא הועלה." : "טוען…"));
@@ -3730,8 +3898,15 @@ function screenResearch(tab, sub) {
   // בנייד שורת הלשוניות נגללת לרוחב: מביאים את הלשונית הפעילה למרכז, בלי להזיז את הדף עצמו
   requestAnimationFrame(() => { const a = tabs.querySelector('[aria-current="page"]'); if (a && tabs.scrollWidth > tabs.clientWidth) { const ar = a.getBoundingClientRect(), tr = tabs.getBoundingClientRect(); tabs.scrollLeft += ar.left + ar.width / 2 - (tr.left + tr.width / 2); } });
   if (Array.isArray(area.items)) return h("div", {}, head, tabs, galleryPanel(area, sub));  // ״גלריה״ (2.12.2026)
+  let enNav = null;  // ״אנגלית״: שלוש רובריקות (2.12.2026). בלי lessons (לפני ההעלאה הראשונה) הלשונית מוצגת כמו קודם.
+  if (Array.isArray(area.lessons)) {
+    const subs = [["lessons", "שיעורים פרטיים"], ["words", "אוצר מילים"], ["session", "התחלת סשן"]], cur = subs.some(x => x[0] === sub) ? sub : "lessons";
+    enNav = h("nav", { class: "ensub", "aria-label": "רובריקות באנגלית" }, subs.map(([k, l]) => h("a", { href: "#/research/" + area.key + "/" + k, "aria-current": k === cur ? "page" : null }, l)));
+    if (cur === "lessons") return h("div", {}, head, tabs, enNav, lessonsPanel(area));
+    if (cur === "session") return h("div", {}, head, tabs, enNav, sessionPanel());
+  }
   const words = Array.isArray(area.words) && area.words.length ? wordsPanel(area) : null, asOf = area.as_of || R.as_of;  // לתחום יכול להיות תאריך בדיקה משלו
-  return h("div", {}, head, tabs,
+  return h("div", {}, head, tabs, enNav,
     area.intro ? h("p", { class: "rintro" }, area.intro) : null,
     words, words && area.topics.length ? h("h3", { class: "enmore" }, "על הרשימה") : null,
     used.length ? h("div", { class: "rlegend" }, "רמת הביסוס בתחום הזה:", used.map(k => h("span", { class: "lv " + k }, RES_LEVEL[k]))) : null,
