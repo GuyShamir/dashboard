@@ -720,6 +720,15 @@ table.bd .dl{display:block;font-size:12px}
 .hint:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hint:hover::after,.hint:focus::after{content:attr(data-tip);position:absolute;inset-inline-start:0;top:calc(100% + 6px);z-index:8;width:max-content;max-width:min(240px,70vw);background:var(--ink);color:var(--bg);border-radius:8px;padding:7px 10px;font-size:12.5px;line-height:1.45;font-weight:400;white-space:normal;box-shadow:var(--shadow)}
 .x{min-width:28px;min-height:28px}
+/* ניהול › שיטת עבודה (4.12.2026) */
+.wmwrap{display:grid;gap:14px}
+.wm ol,.wm ul{margin:0;padding-inline-start:22px;display:grid;gap:6px;line-height:1.55}
+.wm ol.sub{margin-top:6px;list-style:lower-alpha}
+.wmpart{margin-top:14px}
+.wmpart h4{margin:0 0 8px;font-size:15px}
+.wmlink{margin:0 0 10px}
+.wmimg{display:block;max-width:100%}
+.wmimg img{display:block;max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -810,12 +819,6 @@ function mockApi() {
     async clientAgents(id) { return d.clients.find(c => c.id === id).agents || []; },
     async clientAccounts(id) { return (d.clients.find(c => c.id === id).accounts || []).slice(); },
     async agentRuns() { return (d.runs || []).slice().sort((a, b) => a.ran_at < b.ran_at ? 1 : -1); },
-    async runAgent(client, agent) {
-      await new Promise(r => setTimeout(r, 900));
-      if (window.JD_MOCK_AGENT_FAIL) throw new Error("הריצה נכשלה. נסה שוב.");
-      const row = { client_id: client, agent, ran_at: new Date().toISOString(), output: "בדיקה מקומית, לא נתונים אמיתיים.\nה-CTR לפי פלטפורמה, היום האחרון מול היום שלפניו:\nמטא, 4.12 מול 3.12: 1.40%, לעומת 1.89% (ירידה של 26%).\n\nירידה של 20% ומעלה ב-CTR, בקמפיין אחד:\n• לידים | פיד (מטא): 1.35%, לעומת 2.00% (ירידה של 33%). חשיפות 8,400, קליקים 113.\nנבדקו 3 קמפיינים שהיו פעילים בשני הימים." };
-      (d.runs = d.runs || []).push(row); return row;
-    },
     async clientSkills() { return (d.skills || []).slice(); },
     async firstMetricDate() { return d.metrics.reduce((a, m) => (m.date < a ? m.date : a), today()); },
     async tasks() { return d.tasks.slice(); },
@@ -977,12 +980,6 @@ function supaApi(sb) {
     async englishCheck(text) {
       const r = await sb.functions.invoke("english-check", { body: { text } });
       if (r.error) { let msg = ""; try { msg = (await r.error.context.json()).error; } catch (e) {} throw new Error(msg || "הבדיקה נכשלה. נסה שוב."); }
-      return r.data;
-    },
-    // כפתור ״הפעלה״ של סוכן שרץ ישירות (DIRECT_AGENTS): ה-Edge Function ‏agent-run מריץ וכותב ל-agent_runs, ומחזיר את השורה.
-    async runAgent(client, agent) {
-      const r = await sb.functions.invoke("agent-run", { body: { client, agent } });
-      if (r.error) { let msg = ""; try { msg = (await r.error.context.json()).error; } catch (e) {} throw new Error(msg || "הריצה נכשלה. נסה שוב."); }
       return r.data;
     },
   };
@@ -2630,24 +2627,7 @@ async function removeClientAgent(c, name) {
 const agentReqs = v => Array.isArray(v) ? v.filter(r => r && r.client && r.agent) : [];
 const agentReq = (c, n) => agentReqs(state.settings.agent_requests).find(r => r.client === c.id && r.agent === n) || null;
 let agentReqBusy = false;
-// סוכנים שרצים ישירות מהכפתור (גיא, 4.12.2026), דרך ה-Edge Function ‏agent-run, בלי לחכות למשימה המתוזמנת.
-// הפלט נכתב ל-agent_runs ומוצג מיד. סוכן שלא ברשימה ממשיך לרשום בקשה ב-agent_requests.
-const DIRECT_AGENTS = ["האם ירד הctr ?"];
-const agentRunning = new Set();  // "<לקוח>|<סוכן>" בזמן ריצה
-async function runAgentNow(c, n) {
-  const k = c.id + "|" + n;
-  if (agentRunning.has(k)) return;
-  agentRunning.add(k); render();
-  try {
-    const row = await api.runAgent(c.id, n);
-    state.runs = [row, ...(state.runs || [])]; state.runsErr = false;
-    (state.agentSel = state.agentSel || {})[c.id] = n;
-    toast("״" + n + "״ סיים. הפלט מוצג בכרטיס ״סוכנים״.");
-  } catch (e) { console.error(e); toast(e.message || "הריצה נכשלה. נסה שוב."); }
-  finally { agentRunning.delete(k); render(); }
-}
 async function toggleAgentRun(c, n) {
-  if (DIRECT_AGENTS.includes(n)) return runAgentNow(c, n);
   if (agentReqBusy) return;
   agentReqBusy = true;
   try {
@@ -2675,9 +2655,6 @@ function clientAgentsCard(c) {
           const r = runsOf(c, n)[0];
           return h("li", {}, h("button", { class: "pick", type: "button", "aria-pressed": n === cur ? "true" : "false", onclick: () => { sel[c.id] = n; render(); } },
             h("span", {}, n), r ? h("span", { class: "when" }, num(heDate(iso(new Date(r.ran_at))))) : null),
-            DIRECT_AGENTS.includes(n) ? (busy => h("button", { class: "run-btn", type: "button", "aria-pressed": busy ? "true" : "false", disabled: busy,
-              title: busy ? "הסוכן רץ עכשיו" : "הפעלה עכשיו: הסוכן רץ מיד והפלט מופיע כאן",
-              "aria-label": (busy ? "רץ: " : "הפעלה: ") + n, onclick: () => toggleAgentRun(c, n) }, busy ? "רץ…" : "הפעלה"))(agentRunning.has(c.id + "|" + n)) :
             (q => h("button", { class: "run-btn", type: "button", "aria-pressed": q ? "true" : "false",
               title: q ? "נשלח להפעלה ב-" + heDate(iso(new Date(q.at))) + ", " + new Date(q.at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }) + ". לחיצה נוספת מבטלת." : "הפעלה אחת של הסוכן אצל הלקוח הזה",
               "aria-label": (q ? "ביטול הפעלה: " : "הפעלה: ") + n, onclick: () => toggleAgentRun(c, n) }, "הפעלה"))(agentReq(c, n)),
@@ -2997,7 +2974,9 @@ const MANAGE_GROUPS = [
   ["sm", "שיווק / מכירות", [["marketing", "שיווק"], ["sales", "מכירות"]]],
   ["fin", "פיננסי", [["cashflow", "תזרים"], ["billing", "גבייה"], ["expenses", "הוצאות"], ["private", "פרטי"], ["map", "מפה"]]],
   // ״לקוחות״ (גיא, 1.12.2026): טבלה של לקוח × חודש: נשלחו קבלות על הפרסום? נשלחה חשבונית? שולמה? הנתונים מ-fin_data, כמו ״פיננסי״.
-  ["cl", "לקוחות", [["clients", "לקוחות"]]]];
+  ["cl", "לקוחות", [["clients", "לקוחות"]]],
+  // ״שיטת עבודה״ (גיא, 4.12.2026: ״אני רוצה את המידע במקום אחד״): המסמך ״למכן את עבודת השיווק״, כולו, במקום אחד. ראו workMethodScreen.
+  ["method", "שיטת עבודה", [["method", "שיטת עבודה"]]]];
 const FIN_EMPTY = { cashflow: [], balances: [], expenses: [], receipts: [], income: [], loans: [], private: [], invoices: [], retainers: { rows: [], other: [], target: null }, meta: {} };
 const LATE_DAYS = 30;  // חשבונית שמחכה לתשלום יותר מ-30 יום מסומנת ״באיחור״
 const heMonth = m => MONTHS[+m.slice(5) - 1] + " " + m.slice(0, 4);
@@ -4067,6 +4046,41 @@ function compassScreen(area) {
         : h("div", { class: "empty" }, "עוד אין פעולות. מוסיפים את הראשונה בשורה שלמעלה."),
       h("p", { class: "note" }, "שורה לכל פעולה, עם התאריך שבו נעשתה. החדשה למעלה.")));
 }
+/* ===== ניהול › שיטת עבודה (גיא, 4.12.2026) =====
+   המסמך ״למכן את העבודת השיווק״ (גוגל דוקס), כולו במקום אחד, לפי הסדר שלו ומילה במילה. הדף רק מציג.
+   התוכן לא כתוב בדף (הדף ציבורי): app_settings במפתח work_method. המקור המקומי: work-method.json.
+   המבנה: { title, source, as_of, sections: [{ title, list: "bullet"|"number", items: [טקסט | { text, sub: [טקסט] }],
+            see: { label, href }, parts: [{ title, list, items }], links: [{ label, url }], image: "<קובץ>" }] }.
+   התמונות באחסון הפרטי gallery, בתיקייה work-method/ (כתובות חתומות, כמו בגלריה). בבדיקה מקומית: work-method/ שליד הדף. */
+const WM_DIR = "work-method/";
+async function signWorkMethod(V) {
+  const files = (V.sections || []).map(s => s.image).filter(Boolean);
+  state.wmSigning = true;
+  try { const r = await api.gallerySign(files.map(f => WM_DIR + f));
+    state.wmUrls = Array.isArray(r) ? Object.fromEntries(r.filter(x => x && x.signedUrl).map(x => [x.path.slice(WM_DIR.length), x.signedUrl])) : {};
+  } catch (e) { console.error(e); state.wmUrls = {}; }
+  state.wmSigned = Date.now(); state.wmSigning = false; render();
+}
+function workMethodScreen() {
+  const V = state.settings.work_method;
+  if (!V || !Array.isArray(V.sections)) return h("div", { class: "empty" }, "התוכן של ״שיטת עבודה״ עוד לא הועלה.");
+  if (!MOCK && !state.wmSigning && (!state.wmSigned || Date.now() - state.wmSigned > 5 * 3600e3)) signWorkMethod(V);
+  const src = f => MOCK ? WM_DIR + encodeURIComponent(f) : (state.wmUrls || {})[f];
+  const list = (kind, items) => h(kind === "number" ? "ol" : "ul", {}, (items || []).map(it => typeof it === "string" ? h("li", {}, linkify(it))
+    : h("li", {}, linkify(it.text || ""), it.sub && it.sub.length ? h("ol", { class: "sub" }, it.sub.map(x => h("li", {}, linkify(x)))) : null)));
+  const sec = s => h("section", { class: "card wm" },
+    h("div", { class: "card-head" }, h("h3", {}, s.title)),
+    s.items ? list(s.list, s.items) : null,
+    (s.parts || []).map(p => h("div", { class: "wmpart" }, h("h4", {}, p.title), list(p.list, p.items))),
+    (s.links || []).map(l => cleanUrl(l.url) ? h("p", { class: "wmlink" }, h("a", { href: cleanUrl(l.url), target: "_blank", rel: "noopener" }, l.label || "לינק")) : null),
+    s.image ? (src(s.image) ? h("a", { class: "wmimg", href: src(s.image), target: "_blank", rel: "noopener", title: "פתיחה בגודל מלא" }, h("img", { src: src(s.image), alt: s.title, loading: "lazy" }))
+      : h("div", { class: "empty" }, state.wmSigning || !state.wmSigned ? "טוען את התמונה…" : "התמונה לא נטענה. רענן את הדף.")) : null,
+    s.see ? h("p", { class: "note" }, h("a", { href: s.see.href }, s.see.label)) : null);
+  return h("div", { class: "wmwrap" },
+    h("div", { class: "card-head", style: "margin:4px 0 10px" }, h("h3", { style: "margin:0" }, V.title || "שיטת עבודה"),
+      cleanUrl(V.source) ? h("span", { class: "note", style: "margin:0" }, h("a", { href: cleanUrl(V.source), target: "_blank", rel: "noopener" }, "המסמך המקורי"), V.as_of ? [" · הועתק ב‑", num(heDate(V.as_of))] : null) : null),
+    V.sections.map(sec));
+}
 function screenManage(tab) {
   // בלי לשונית בכתובת (או עם לשונית לא מוכרת) נפתח ״פיננסי״ › ״תזרים״, כמו עד היום
   const group = MANAGE_GROUPS.find(g => g[2].some(x => x[0] === tab)) || MANAGE_GROUPS.find(g => g[0] === "fin");
@@ -4076,6 +4090,7 @@ function screenManage(tab) {
     h("nav", { class: "groups", "aria-label": "ניהול" }, MANAGE_GROUPS.map(g => h("a", { href: "#/manage/" + g[2][0][0], "aria-current": g === group ? "true" : null }, g[1]))),
     group[2].length > 1 ? h("nav", { class: "tabs", "aria-label": group[1] }, group[2].map(([k, l]) => h("a", { href: "#/manage/" + k, "aria-current": k === tab ? "page" : null }, l))) : null,
     group[0] === "compass" ? compassScreen(tab.replace("compass-", ""))
+    : group[0] === "method" ? workMethodScreen()
     : group[0] !== "fin" && group[0] !== "cl" ? textBlockCard("manage_" + tab, { marketing: "רעיונות לשיווק", sales: "רעיונות למכירות" }[tab], "כל רעיון שעולה, בלי סדר ובלי כללים...")
     : !F ? h("div", { class: "empty" }, state.finErr ? "הנתונים של ״ניהול״ לא נטענו. רענן את הדף, ואם זה חוזר, הנתונים עוד לא הועלו." : "טוען…")
       : !has ? h("div", { class: "empty" }, "הנתונים של ״ניהול״ עוד לא הועלו.")
@@ -4265,6 +4280,7 @@ window.addEventListener("hashchange", () => {
       try { await loadScript("mock-webinars.js"); for (const c of window.JD_MOCK.clients) c.webinars = flag("webinars").includes(c.id); } catch (e) {}
       try { await loadScript("mock-sites.js"); window.JD_MOCK.settings = { ...(window.JD_MOCK.settings || {}), ...window.JD_MOCK_SITES }; } catch (e) {}
       try { await loadScript("mock-dallas-ideas.js"); window.JD_MOCK.settings = { ...(window.JD_MOCK.settings || {}), dallas_ideas: window.JD_MOCK_DALLAS_IDEAS }; } catch (e) {}
+      try { await loadScript("mock-work-method.js"); window.JD_MOCK.settings = { ...(window.JD_MOCK.settings || {}), work_method: window.JD_MOCK_WORK_METHOD }; } catch (e) {}
       try { await loadScript("mock-ga.js"); for (const c of window.JD_MOCK.clients) c.ga = flag("ga").includes(c.id); } catch (e) {}
       window.JD_MOCK.crm = window.JD_MOCK_CRM || []; window.JD_MOCK.campaigns = window.JD_MOCK_CAMPAIGNS || []; api = mockApi(); }
     else if (CONFIG.url && CONFIG.key) {
