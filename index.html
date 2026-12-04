@@ -819,6 +819,12 @@ function mockApi() {
     async clientAgents(id) { return d.clients.find(c => c.id === id).agents || []; },
     async clientAccounts(id) { return (d.clients.find(c => c.id === id).accounts || []).slice(); },
     async agentRuns() { return (d.runs || []).slice().sort((a, b) => a.ran_at < b.ran_at ? 1 : -1); },
+    async runAgent(client, agent) {
+      await new Promise(r => setTimeout(r, 900));
+      if (window.JD_MOCK_AGENT_FAIL) throw new Error("הריצה נכשלה. נסה שוב.");
+      const row = { client_id: client, agent, ran_at: new Date().toISOString(), output: "בדיקה מקומית, לא נתונים אמיתיים.\nה-CTR לפי פלטפורמה, היום האחרון מול היום שלפניו:\nמטא, 4.12 מול 3.12: 1.40%, לעומת 1.89% (ירידה של 26%).\n\nירידה של 20% ומעלה ב-CTR, בקמפיין אחד:\n• לידים | פיד (מטא): 1.35%, לעומת 2.00% (ירידה של 33%). חשיפות 8,400, קליקים 113.\nנבדקו 3 קמפיינים שהיו פעילים בשני הימים." };
+      (d.runs = d.runs || []).push(row); return row;
+    },
     async clientSkills() { return (d.skills || []).slice(); },
     async firstMetricDate() { return d.metrics.reduce((a, m) => (m.date < a ? m.date : a), today()); },
     async tasks() { return d.tasks.slice(); },
@@ -980,6 +986,12 @@ function supaApi(sb) {
     async englishCheck(text) {
       const r = await sb.functions.invoke("english-check", { body: { text } });
       if (r.error) { let msg = ""; try { msg = (await r.error.context.json()).error; } catch (e) {} throw new Error(msg || "הבדיקה נכשלה. נסה שוב."); }
+      return r.data;
+    },
+    // כפתור ״הפעלה״ של סוכן שרץ ישירות (DIRECT_AGENTS): ה-Edge Function ‏agent-run מריץ וכותב ל-agent_runs, ומחזיר את השורה.
+    async runAgent(client, agent) {
+      const r = await sb.functions.invoke("agent-run", { body: { client, agent } });
+      if (r.error) { let msg = ""; try { msg = (await r.error.context.json()).error; } catch (e) {} throw new Error(msg || "הריצה נכשלה. נסה שוב."); }
       return r.data;
     },
   };
@@ -2627,7 +2639,24 @@ async function removeClientAgent(c, name) {
 const agentReqs = v => Array.isArray(v) ? v.filter(r => r && r.client && r.agent) : [];
 const agentReq = (c, n) => agentReqs(state.settings.agent_requests).find(r => r.client === c.id && r.agent === n) || null;
 let agentReqBusy = false;
+// סוכנים שרצים ישירות מהכפתור (גיא, 4.12.2026), דרך ה-Edge Function ‏agent-run, בלי לחכות למשימה המתוזמנת.
+// הפלט נכתב ל-agent_runs ומוצג מיד. סוכן שלא ברשימה ממשיך לרשום בקשה ב-agent_requests.
+const DIRECT_AGENTS = ["האם ירד הctr ?"];
+const agentRunning = new Set();  // "<לקוח>|<סוכן>" בזמן ריצה
+async function runAgentNow(c, n) {
+  const k = c.id + "|" + n;
+  if (agentRunning.has(k)) return;
+  agentRunning.add(k); render();
+  try {
+    const row = await api.runAgent(c.id, n);
+    state.runs = [row, ...(state.runs || [])]; state.runsErr = false;
+    (state.agentSel = state.agentSel || {})[c.id] = n;
+    toast("״" + n + "״ סיים. הפלט מוצג בכרטיס ״סוכנים״.");
+  } catch (e) { console.error(e); toast(e.message || "הריצה נכשלה. נסה שוב."); }
+  finally { agentRunning.delete(k); render(); }
+}
 async function toggleAgentRun(c, n) {
+  if (DIRECT_AGENTS.includes(n)) return runAgentNow(c, n);
   if (agentReqBusy) return;
   agentReqBusy = true;
   try {
@@ -2655,6 +2684,9 @@ function clientAgentsCard(c) {
           const r = runsOf(c, n)[0];
           return h("li", {}, h("button", { class: "pick", type: "button", "aria-pressed": n === cur ? "true" : "false", onclick: () => { sel[c.id] = n; render(); } },
             h("span", {}, n), r ? h("span", { class: "when" }, num(heDate(iso(new Date(r.ran_at))))) : null),
+            DIRECT_AGENTS.includes(n) ? (busy => h("button", { class: "run-btn", type: "button", "aria-pressed": busy ? "true" : "false", disabled: busy,
+              title: busy ? "הסוכן רץ עכשיו" : "הפעלה עכשיו: הסוכן רץ מיד והפלט מופיע כאן",
+              "aria-label": (busy ? "רץ: " : "הפעלה: ") + n, onclick: () => toggleAgentRun(c, n) }, busy ? "רץ…" : "הפעלה"))(agentRunning.has(c.id + "|" + n)) :
             (q => h("button", { class: "run-btn", type: "button", "aria-pressed": q ? "true" : "false",
               title: q ? "נשלח להפעלה ב-" + heDate(iso(new Date(q.at))) + ", " + new Date(q.at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" }) + ". לחיצה נוספת מבטלת." : "הפעלה אחת של הסוכן אצל הלקוח הזה",
               "aria-label": (q ? "ביטול הפעלה: " : "הפעלה: ") + n, onclick: () => toggleAgentRun(c, n) }, "הפעלה"))(agentReq(c, n)),
